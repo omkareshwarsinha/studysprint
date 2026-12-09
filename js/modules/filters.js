@@ -1,5 +1,4 @@
 import { isValidISODate } from '../core/date-utils.js';
-import { cleanText } from '../core/validation.js';
 import { recordedSubjects, subjectKey } from './analytics.js';
 import { sortSessionsNewestFirst } from './study-manager.js';
 
@@ -27,26 +26,32 @@ export function validateDateRange(from = '', to = '') {
 export function applyFilters(sessions = [], filters = {}) {
   if (!Array.isArray(sessions)) return [];
   const { subject, from, to, query } = normalizeFilters(filters);
+  // Invalid or reversed ranges return no results rather than leaking unfiltered data.
+  if (!validateDateRange(from, to).ok) return [];
+
   const subjectFilter = subjectKey(subject);
   const queryText = query.toLocaleLowerCase();
-  const range = validateDateRange(from, to);
-  // Invalid partial dates are not silently treated as a wider range.
-  const validFrom = from && range.ok ? from : from && !isValidISODate(from) ? '__invalid__' : from;
-  const validTo = to && range.ok ? to : to && !isValidISODate(to) ? '__invalid__' : to;
-  const effectiveFrom = from && isValidISODate(from) ? from : from ? '__invalid__' : '';
-  const effectiveTo = to && isValidISODate(to) ? to : to ? '__invalid__' : '';
-  const reversedRange = Boolean(from && to && isValidISODate(from) && isValidISODate(to) && from > to);
-  const start = reversedRange ? '__invalid__' : effectiveFrom || validFrom;
-  const end = reversedRange ? '__invalid__' : effectiveTo || validTo;
 
   const filtered = sessions.filter((session) => {
     if (!session || typeof session !== 'object') return false;
     if (subjectFilter && subjectKey(session.subject) !== subjectFilter) return false;
-    const sessionDate = typeof session.date === 'string' ? session.date : '';
-    if (start && (!isValidISODate(sessionDate) || sessionDate < start)) return false;
-    if (end && (!isValidISODate(sessionDate) || sessionDate > end)) return false;
+
+    const sessionDate = typeof session.date === 'string' ? session.date.trim() : '';
+    if (from || to) {
+      if (!isValidISODate(sessionDate)) return false;
+      if (from && sessionDate < from) return false;
+      if (to && sessionDate > to) return false;
+    }
     if (queryText) {
-      const haystack = [session.subject, session.topic, session.date, session.minutes, session.confidence, `${session.minutes} minutes`, `confidence ${session.confidence}`]
+      const haystack = [
+        session.subject,
+        session.topic,
+        session.date,
+        session.minutes,
+        session.confidence,
+        `${session.minutes} minutes`,
+        `confidence ${session.confidence}`,
+      ]
         .filter((value) => value !== null && value !== undefined)
         .map((value) => String(value).toLocaleLowerCase())
         .join(' ');

@@ -1,4 +1,4 @@
-import { formatHours, formatMinutes, formatDisplayDate, todayISO } from '../core/date-utils.js';
+import { addDaysISO, formatHours, formatMinutes, formatDisplayDate, todayISO } from '../core/date-utils.js';
 import {
   confidenceBySubject,
   confidenceDistribution,
@@ -15,6 +15,7 @@ import {
 import { generateInsights, lastStudiedDate, daysSinceSubject, subjectInactivityAlert } from '../modules/insights.js';
 import { sortSessionsNewestFirst } from '../modules/study-manager.js';
 import { alertCard, confidenceBadge, emptyState, h, icon, progressBar, renderSvgBarChart, sectionHeader, statCard } from './components.js';
+import { renderWeeklyGoalForm } from './forms.js';
 
 function greeting() {
   const hour = new Date().getHours();
@@ -121,7 +122,7 @@ export function renderAnalytics({ sessions = [], anchorDate = todayISO() } = {})
   const weakest = weakestSubject(safeSessions, anchorDate);
 
   return h('section', { className: 'screen-section analytics-screen' }, [
-    sectionHeader('Analytics', `Rolling last seven days · ${formatDisplayDate(addSafeDays(anchorDate, -6))} – ${formatDisplayDate(anchorDate)} · future-dated and invalid records excluded from completed statistics.`),
+    sectionHeader('Analytics', `Rolling last seven days · ${formatDisplayDate(addDaysISO(anchorDate, -6))} – ${formatDisplayDate(anchorDate)} · future-dated and invalid records excluded from completed statistics.`),
     !hasData ? emptyState({ title: 'No analytics yet', message: 'Add study sessions to see subject distribution, trends, confidence, and activity patterns. Nothing is estimated.', iconName: 'analytics' }) : null,
     h('div', { className: 'analytics-grid' }, [
       chartCard('Subject-wise study time', 'Last seven days', renderSvgBarChart(subjectsWeek, { title: 'Subject-wise study time, last seven days', valueKey: 'minutes', labelKey: 'subject', formatValue: formatMinutes })),
@@ -141,16 +142,6 @@ export function renderAnalytics({ sessions = [], anchorDate = todayISO() } = {})
       subjectsWeek.length ? renderSubjectTable(subjectsWeek) : h('p', { className: 'muted', text: 'No subjects in this seven-day window.' }),
     ]),
   ]);
-}
-
-function addSafeDays(anchorDate, amount) {
-  // Kept local to avoid exposing date arithmetic in rendering; analytics uses the same utilities.
-  const [year, month, day] = anchorDate.split('-').map(Number);
-  const date = new Date(0);
-  date.setFullYear(year, month - 1, day + amount);
-  date.setHours(0, 0, 0, 0);
-  const pad = (value) => String(value).padStart(2, '0');
-  return `${pad(date.getFullYear()).padStart(4, '0')}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
 function renderConfidenceTable(rows) {
@@ -190,7 +181,6 @@ export function renderGoals({ sessions = [], weeklyTargetMinutes = 600, onSetTar
   ]);
 }
 
-import { renderWeeklyGoalForm } from './forms.js';
 function renderWeeklyGoalFormImported(weeklyTargetMinutes, onSetTarget) {
   return renderWeeklyGoalForm({ weeklyTargetMinutes, onSubmit: onSetTarget });
 }
