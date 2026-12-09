@@ -9,6 +9,15 @@
     "test:watch": "node --test --watch",
     "check": "node --check js/app.js && npm test"
   },
-  "keywords": ["study", "planner", "analytics", "pwa", "local-first"],
-  "license": "MIT"
+  "keywords": [
+    "study",
+    "planner",
+    "analytics",
+    "pwa",
+    "local-first"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "jsdom": "^31.0.1"
+  }
 }

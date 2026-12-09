@@ -114,12 +114,14 @@ export function formatDisplayDate(isoDate, locale = undefined) {
 
 export function formatMinutes(minutes) {
   if (!Number.isFinite(Number(minutes)) || Number(minutes) <= 0) return '0m';
-  const rounded = Math.round(Number(minutes));
-  const hours = Math.floor(rounded / 60);
-  const remainder = rounded % 60;
-  if (hours === 0) return `${remainder}m`;
+  const value = Number(minutes);
+  let hours = Math.floor(value / 60);
+  let remainder = Math.round((value - hours * 60) * 100) / 100;
+  if (remainder === 60) { hours += 1; remainder = 0; }
+  const renderNumber = (number) => Number.isInteger(number) ? String(number) : String(Math.round(number * 100) / 100);
+  if (hours === 0) return `${renderNumber(remainder)}m`;
   if (remainder === 0) return `${hours}h`;
-  return `${hours}h ${remainder}m`;
+  return `${hours}h ${renderNumber(remainder)}m`;
 }
 
 export function formatHours(minutes, digits = 1) {

@@ -81,6 +81,19 @@ function errorMessage(error) {
   return error instanceof Error ? error.message : String(error || 'Unknown storage error');
 }
 
+function createMemoryBackend() {
+  const data = new Map();
+  return {
+    getItem(key) { return data.has(key) ? data.get(key) : null; },
+    setItem(key, value) { data.set(key, String(value)); },
+    removeItem(key) { data.delete(key); },
+  };
+}
+
+function readGlobalLocalStorage() {
+  try { return globalThis.localStorage || null; } catch { return null; }
+}
+
 function validateBackup(text) {
   let parsed;
   try {
@@ -144,15 +157,16 @@ function validateBackup(text) {
 }
 
 export class StorageManager {
-  constructor({ backend = globalThis.localStorage, key = STORAGE_KEY } = {}) {
-    this.backend = backend || null;
+  constructor({ backend, key = STORAGE_KEY } = {}) {
+    const selectedBackend = backend === undefined ? readGlobalLocalStorage() : backend;
+    this.persistent = Boolean(selectedBackend);
+    this.backend = selectedBackend || createMemoryBackend();
     this.key = key;
     this.lastError = '';
   }
 
   load() {
     try {
-      if (!this.backend) return createDefaultState();
       const raw = this.backend.getItem(this.key);
       if (!raw) return createDefaultState();
       const parsed = JSON.parse(raw);
@@ -168,7 +182,6 @@ export class StorageManager {
   save(state) {
     const normalized = normalizeState(state);
     try {
-      if (!this.backend) throw new Error('Browser storage is unavailable; changes work only until this page closes.');
       this.backend.setItem(this.key, JSON.stringify(normalized));
       this.lastError = '';
       return { ok: true, state: clone(normalized), error: '' };

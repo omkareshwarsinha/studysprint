@@ -24,7 +24,7 @@ function fieldShell(formId, name, label, control, hint = '') {
   control.setAttribute('aria-invalid', 'false');
   const describedBy = [hint ? hintId : '', errorId].filter(Boolean).join(' ');
   control.setAttribute('aria-describedby', describedBy);
-  if (control.tagName !== 'SELECT' && name !== 'topic') control.required = name !== 'topic';
+  if (name !== 'topic') control.required = true;
 
   const error = h('p', { className: 'field-error', id: errorId, role: 'alert' });
   error.hidden = true;
@@ -75,7 +75,7 @@ export function renderSessionForm({
     subjectSelect.appendChild(option);
   }
 
-  const minutesInput = h('input', { type: 'number', min: '1', step: '1', inputmode: 'numeric', placeholder: 'e.g. 45', value: source.minutes ?? '' });
+  const minutesInput = h('input', { type: 'number', min: '1', step: 'any', inputmode: 'decimal', placeholder: 'e.g. 45', value: source.minutes ?? '' });
   const confidenceSelect = h('select', {});
   for (let value = 1; value <= 5; value += 1) {
     const option = h('option', { value: String(value), text: CONFIDENCE_LABELS[value] });
@@ -188,7 +188,7 @@ export function renderEditSession(session, options = {}) {
 export function renderWeeklyGoalForm({ weeklyTargetMinutes = 600, onSubmit, onCancel = null } = {}) {
   const formId = `goal-form-${++formCounter}`;
   const hours = Number(weeklyTargetMinutes || 600) / 60;
-  const input = h('input', { type: 'number', min: '0.01', step: '0.25', inputmode: 'decimal', value: String(Math.round(hours * 100) / 100), name: 'weeklyTargetHours', id: `${formId}-weeklyTargetHours`, 'aria-invalid': 'false' });
+  const input = h('input', { type: 'number', min: '0.01', step: '0.25', inputmode: 'decimal', value: String(Math.round(hours * 100) / 100), name: 'weeklyTargetHours', id: `${formId}-weeklyTargetHours`, 'aria-invalid': 'false', 'aria-describedby': `${formId}-weeklyTargetHours-error` });
   const error = h('p', { className: 'field-error', id: `${formId}-weeklyTargetHours-error`, role: 'alert', hidden: true });
   const summary = h('p', { className: 'form-summary', role: 'alert', hidden: true });
 
