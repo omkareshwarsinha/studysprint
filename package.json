@@ -1,0 +1,14 @@
+{
+  "name": "studysprint",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Local-first smart study planner with accurate analytics and dynamic revision insights.",
+  "scripts": {
+    "test": "node --test",
+    "test:watch": "node --test --watch",
+    "check": "node --check js/app.js && npm test"
+  },
+  "keywords": ["study", "planner", "analytics", "pwa", "local-first"],
+  "license": "MIT"
+}

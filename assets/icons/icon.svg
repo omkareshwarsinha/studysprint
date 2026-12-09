@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">StudySprint</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#111827"/>
+      <stop offset="1" stop-color="#090E18"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#EF3340"/>
+      <stop offset="1" stop-color="#8B5CF6"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect x="48" y="48" width="416" height="416" rx="84" fill="none" stroke="rgba(255,255,255,0.13)" stroke-width="3"/>
+  <path d="M256 82l28 84 84 28-84 28-28 84-28-84-84-28 84-28z" fill="url(#accent)"/>
+  <path d="M91 320l18 54 54 18-54 18-18 54-18-54-54-18 54-18z" fill="#8B5CF6" opacity=".72"/>
+  <path d="M343 329c-18 27-49 43-86 43-53 0-94-28-94-67s31-55 77-64c43-8 65-18 65-35 0-20-22-32-52-32-27 0-52 10-73 29l-27-43c29-24 65-37 105-37 54 0 91 27 91 67 0 43-32 58-78 67-42 8-63 17-63 33 0 18 20 29 51 29 25 0 48-9 65-24z" fill="none"/>
+</svg>

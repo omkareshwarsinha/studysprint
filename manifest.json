@@ -1,0 +1,26 @@
+{
+  "id": "./",
+  "name": "StudySprint",
+  "short_name": "StudySprint",
+  "description": "Local-first smart study analytics, revision reminders, and weekly goals. Study smarter. Grow consistently.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#090E18",
+  "theme_color": "#090E18",
+  "lang": "en",
+  "dir": "ltr",
+  "categories": ["education", "productivity"],
+  "icons": [
+    { "src": "./assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "./assets/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "Add session", "short_name": "Add", "url": "./#add", "description": "Log a study session" },
+    { "name": "Smart insights", "short_name": "Insights", "url": "./#insights", "description": "Review dynamic revision reminders" }
+  ]
+}
