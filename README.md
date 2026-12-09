@@ -7,8 +7,11 @@ StudySprint is a local-first, offline-capable, mobile-first Progressive Web App 
 
 ## Live deployment
 
-GitHub Pages repository name: `studysprint`.  
-A public live URL will be listed here **only after the deployed site has been opened and verified**. No live URL or deployment success is claimed in this source version until that check is complete.
+- **Public GitHub repository:** [omkareshwarsinha/studysprint](https://github.com/omkareshwarsinha/studysprint)
+- **Live app:** [https://omkareshwarsinha.github.io/studysprint/](https://omkareshwarsinha.github.io/studysprint/)
+- **Repository name:** `studysprint`; default branch `main`; GitHub Pages source **GitHub Actions**.
+
+Verified in this build: GitHub Actions **60 automated tests passed**; Pages deployment job succeeded; public repository visibility checked; **live HTTPS page + required assets retrieved**; required HTML, CSS, ES modules, manifest, service worker, and icon assets returned **HTTP 200 with non-empty content**; no login. Page/asset checks used plain unauthenticated HTTPS `curl`; a separate `gh repo view` checked public repository metadata. Actual Chromium rendering, physical Android/desktop testing, real screenshots, offline reload, PWA install, screen-reader testing, and video sharing remain separately listed as not performed, not implied.
 
 ## Screenshots
 
@@ -301,7 +304,7 @@ No calculated totals, personal profile, credentials, API key, server token, or e
 Requires a modern browser and Node.js 22+ for tests. No runtime npm package is needed by the browser app.
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/studysprint.git
+git clone https://github.com/omkareshwarsinha/studysprint.git
 cd studysprint
 npm install          # development tests only
 npm test
@@ -321,7 +324,7 @@ On Android/Termux, `pkg install` is only needed for development tools, not for t
 2. Push all source; no secrets or personal data.
 3. **Settings → Pages → Build and deployment → Source → GitHub Actions** if required. Do not enable a conflicting legacy Jekyll source.
 4. Run **Actions → Deploy StudySprint to GitHub Pages → Run workflow**, or push `main`.
-5. Expected URL *pattern* (not a claim): `https://YOUR_USERNAME.github.io/studysprint/`.
+5. Expected URL *pattern*; verified actual URL for this repository: `https://omkareshwarsinha.github.io/studysprint/`.
 6. Open public URL in incognito on Android + desktop; verify assets under `/studysprint/`, relative modules, service-worker scope, refresh/navigation, add/edit/delete/filter/goal/alerts, persistence, and offline reload.
 7. Confirm no login; no external requests; no real personal info; no credentials; no console errors.
 8. Publish the actual verified URL and truthful screenshots only after verification.
@@ -365,7 +368,7 @@ The in-app browser was disconnected; no system Chromium/Firefox was installed; P
 - Analytics can only reflect saved accuracy; no syllabus, exam weighting, spaced-repetition model, or external grades.
 - No live AI; suggestions are transparent deterministic heuristics.
 - Service-worker update policy uses versioned cache; updating cached assets requires cache version bump/redeploy.
-- Actual live URL, real screenshots, rendered/shared explanation video, Android/desktop verification, and offline verification remain pending unless explicitly marked complete above.
+- Public repository + live HTTPS reachability + published asset reachability are verified; actual Chromium rendering, real screenshots, rendered/shared explanation video, Android/desktop verification, offline verification, PWA installation, and screen-reader verification remain pending unless explicitly marked complete above.
 - Explanation-video **script** is included; no video file or YouTube/Drive link is claimed.
 
 ## Explanation video
