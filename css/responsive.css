@@ -15,8 +15,8 @@
   .privacy-pill { display: none; }
   .screen { padding: 24px 18px 110px; }
   .app-footer { display: none; }
-  .bottom-nav { position: fixed; z-index: 30; left: max(10px, env(safe-area-inset-left)); right: max(10px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px; padding: 7px; border: 1px solid var(--border-strong); border-radius: 22px; background: color-mix(in srgb, var(--bg-secondary) 90%, transparent); box-shadow: var(--shadow-md); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
-  .bottom-nav .nav-link { flex-direction: column; justify-content: center; align-items: center; gap: 3px; min-height: 55px; padding: 5px 3px; border-radius: 15px; font-size: 0.64rem; font-weight: 750; text-align: center; }
+  .bottom-nav { position: fixed; z-index: 30; left: max(10px, env(safe-area-inset-left)); right: max(10px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; padding: 5px; border: 1px solid var(--border-strong); border-radius: 22px; background: color-mix(in srgb, var(--bg-secondary) 90%, transparent); box-shadow: var(--shadow-md); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+  .bottom-nav .nav-link { flex-direction: column; justify-content: center; align-items: center; gap: 3px; min-height: 55px; padding: 5px 1px; border-radius: 15px; font-size: 0.60rem; font-weight: 750; text-align: center; }
   .bottom-nav .nav-link:hover { transform: none; }
   .bottom-nav .nav-link.active { border-color: var(--border); box-shadow: var(--shadow-clay); }
   .bottom-nav .nav-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

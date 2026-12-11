@@ -3,7 +3,6 @@ import {
   confidenceBySubject,
   confidenceDistribution,
   dailyTotals,
-  recordedSubjects,
   sessionsInLastSevenDays,
   subjectTotals,
   totalMinutesAllCompleted,
@@ -146,14 +145,16 @@ export function renderAnalytics({ sessions = [], anchorDate = todayISO() } = {})
 
 function renderConfidenceTable(rows) {
   return h('div', { className: 'table-wrap' }, [h('table', { className: 'data-table' }, [
-    h('thead', {}, [h('tr', {}, [h('th', { text: 'Subject' }), h('th', { text: 'Sessions' }), h('th', { text: 'Lowest' }), h('th', { text: 'Average' }), h('th', { text: 'Highest' }), h('th', { text: 'Study time' })])]),
-    h('tbody', {}, rows.map((row) => h('tr', {}, [h('td', { text: row.subject }), h('td', { text: String(row.sessionCount) }), h('td', { text: `${row.minConfidence}/5` }), h('td', { text: `${row.averageConfidenceRounded}/5` }), h('td', { text: `${row.maxConfidence}/5` }), h('td', { text: formatMinutes(row.minutes) })]))),
+    h('caption', { className: 'sr-only', text: 'Confidence by recorded subject' }),
+    h('thead', {}, [h('tr', {}, [h('th', { scope: 'col', text: 'Subject' }), h('th', { scope: 'col', text: 'Sessions' }), h('th', { scope: 'col', text: 'Lowest' }), h('th', { scope: 'col', text: 'Average' }), h('th', { scope: 'col', text: 'Highest' }), h('th', { scope: 'col', text: '1/5' }), h('th', { scope: 'col', text: '2/5' }), h('th', { scope: 'col', text: '3/5' }), h('th', { scope: 'col', text: '4/5' }), h('th', { scope: 'col', text: '5/5' }), h('th', { scope: 'col', text: 'Study time' })])]),
+    h('tbody', {}, rows.map((row) => h('tr', {}, [h('td', { text: row.subject }), h('td', { text: String(row.sessionCount) }), h('td', { text: `${row.minConfidence}/5` }), h('td', { text: `${row.averageConfidenceRounded}/5` }), h('td', { text: `${row.maxConfidence}/5` }), ...[1, 2, 3, 4, 5].map((rating) => h('td', { text: String(row.confidenceCounts[rating] || 0) })), h('td', { text: formatMinutes(row.minutes) })]))),
   ])]);
 }
 
 function renderSubjectTable(rows) {
   return h('div', { className: 'table-wrap' }, [h('table', { className: 'data-table' }, [
-    h('thead', {}, [h('tr', {}, [h('th', { text: 'Subject' }), h('th', { text: 'Sessions' }), h('th', { text: 'Minutes' }), h('th', { text: 'Hours' })])]),
+    h('caption', { className: 'sr-only', text: 'Subject totals for last seven days' }),
+    h('thead', {}, [h('tr', {}, [h('th', { scope: 'col', text: 'Subject' }), h('th', { scope: 'col', text: 'Sessions' }), h('th', { scope: 'col', text: 'Minutes' }), h('th', { scope: 'col', text: 'Hours' })])]),
     h('tbody', {}, rows.map((row) => h('tr', {}, [h('td', { text: row.subject }), h('td', { text: String(row.sessionCount) }), h('td', { text: formatMinutes(row.minutes) }), h('td', { text: `${(row.minutes / 60).toFixed(1)}h` })]))),
   ])]);
 }
@@ -191,7 +192,7 @@ export function renderInsights({ sessions = [], weeklyTargetMinutes = 600, ancho
   const scienceLast = lastStudiedDate(safeSessions, 'Science', anchorDate);
   const scienceDays = daysSinceSubject(safeSessions, 'Science', anchorDate);
   const scienceAlert = subjectInactivityAlert(safeSessions, 'Science', anchorDate, 3);
-  const scienceRecorded = recordedSubjects(safeSessions).some((subject) => subject.toLocaleLowerCase() === 'science');
+  const scienceCompleted = scienceLast !== null;
 
   return h('section', { className: 'screen-section insights-screen' }, [
     sectionHeader('Smart insights', 'Deterministic, rule-based suggestions from actual records. No live AI, external API, fake predictions, or invented data.'),
@@ -202,7 +203,7 @@ export function renderInsights({ sessions = [], weeklyTargetMinutes = 600, ancho
       ]),
       h('section', { className: 'card' }, [
         h('h2', { text: 'Science revision check' }),
-        scienceAlert ? alertCard(scienceAlert) : h('p', { className: 'muted', text: scienceRecorded ? `Science was studied within the last 3 days. Last recorded Science date: ${formatDisplayDate(scienceLast)} (${scienceDays} day${scienceDays === 1 ? '' : 's'} ago).` : 'No recorded Science session yet, so no inactivity duration or revision alert is invented.' }),
+        scienceAlert ? alertCard(scienceAlert) : h('p', { className: 'muted', text: scienceCompleted ? `Science was studied within the last 3 days. Last completed Science date: ${formatDisplayDate(scienceLast)} (${scienceDays} day${scienceDays === 1 ? '' : 's'} ago).` : 'No completed Science session yet, so no inactivity duration or revision alert is invented. Future-dated sessions are not counted.' }),
       ]),
       h('section', { className: 'card' }, [
         h('h2', { text: 'Weekly target alert' }),

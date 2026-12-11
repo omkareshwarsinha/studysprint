@@ -64,10 +64,10 @@ test('service worker uses correct registration scope, offline navigation fallbac
 
 test('GitHub Pages workflow tests + deploys repository root; no credentials; nojekyll; no backend runtime dependency', async () => {
   const workflow = await readFile(new URL('.github/workflows/deploy.yml', root), 'utf8');
-  assert.ok(workflow.includes('actions/checkout@v4'));
-  assert.ok(workflow.includes('actions/configure-pages@v5'));
-  assert.ok(workflow.includes('actions/upload-pages-artifact@v3'));
-  assert.ok(workflow.includes('actions/deploy-pages@v4'));
+  assert.ok(workflow.includes('actions/checkout@v7'));
+  assert.ok(workflow.includes('actions/configure-pages@v6'));
+  assert.ok(workflow.includes('actions/upload-pages-artifact@v5'));
+  assert.ok(workflow.includes('actions/deploy-pages@v5'));
   assert.ok(workflow.includes('pages: write')); assert.ok(workflow.includes('id-token: write'));
   assert.ok(workflow.includes('npm ci')); assert.ok(workflow.includes('npm test'));
   assert.ok(workflow.includes('path: .'));

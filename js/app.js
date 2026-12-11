@@ -15,6 +15,71 @@ import { renderNavigation, routeName } from './ui/navigation.js';
 import { renderAbout, renderSettings } from './ui/settings.js';
 
 const VALID_ROUTES = new Set(ROUTES.map((route) => route.id));
+const FIELD_SELECTOR = 'input, select, textarea';
+
+function controlFormKind(control) {
+  const form = control.form || control.closest?.('form');
+  if (form?.dataset?.form === 'session') return 'session';
+  if (form?.classList?.contains('goal-form')) return 'goal';
+  if (form?.classList?.contains('session-form')) return 'session';
+  return 'root';
+}
+
+function controlKey(control) {
+  if (!control || !control.tagName) return '';
+  return `${controlFormKind(control)}:${control.name || control.id || control.type || 'field'}`;
+}
+
+function captureRenderState(root) {
+  const snapshot = { fields: [], activeKey: '', selectionStart: null, selectionEnd: null, scrollX: globalThis.scrollX || 0, scrollY: globalThis.scrollY || 0 };
+  if (!root?.querySelectorAll) return snapshot;
+  const active = document.activeElement;
+  snapshot.activeKey = root.contains(active) ? controlKey(active) : '';
+  if (snapshot.activeKey && typeof active.selectionStart === 'number') {
+    snapshot.selectionStart = active.selectionStart;
+    snapshot.selectionEnd = active.selectionEnd;
+  }
+  for (const control of root.querySelectorAll(FIELD_SELECTOR)) {
+    if (control.type === 'file') continue;
+    snapshot.fields.push({
+      key: controlKey(control),
+      value: control.value ?? '',
+      checked: Boolean(control.checked),
+      type: control.type || '',
+    });
+  }
+  return snapshot;
+}
+
+function restoreRenderState(root, snapshot) {
+  if (!root?.querySelectorAll || !snapshot?.fields?.length) return;
+  const controls = [...root.querySelectorAll(FIELD_SELECTOR)];
+  for (const saved of snapshot.fields) {
+    const control = controls.find((candidate) => controlKey(candidate) === saved.key);
+    if (!control || control.type === 'file') continue;
+    if (saved.type === 'checkbox' || saved.type === 'radio') control.checked = saved.checked;
+    else if (control.value !== saved.value) control.value = saved.value;
+  }
+
+  // Reveal custom-subject fields when their select value was restored.
+  for (const form of root.querySelectorAll('form[data-form="session"]')) {
+    const showCustom = form.querySelector('[name="subject"]')?.value === '__custom';
+    const customWrapper = form.querySelector('[data-field="customSubject"]');
+    if (customWrapper) customWrapper.hidden = !showCustom;
+    const customInput = form.querySelector('[name="customSubject"]');
+    if (customInput) customInput.required = showCustom;
+  }
+
+  if (snapshot.activeKey) {
+    const target = controls.find((candidate) => controlKey(candidate) === snapshot.activeKey);
+    if (target && !target.disabled && !target.closest?.('[hidden]')) {
+      target.focus({ preventScroll: true });
+      if (snapshot.selectionStart !== null && typeof target.setSelectionRange === 'function') {
+        try { target.setSelectionRange(snapshot.selectionStart, snapshot.selectionEnd ?? snapshot.selectionStart); } catch { /* input type has no selection range */ }
+      }
+    }
+  }
+}
 
 function currentRoute() {
   const requested = globalThis.location?.hash?.replace(/^#/, '').trim().toLowerCase() || 'dashboard';
@@ -57,6 +122,36 @@ export class UIController {
   }
 
   render() {
+    const snapshot = captureRenderState(this.root);
+    try {
+      this._render();
+      restoreRenderState(this.root, snapshot);
+    } catch (error) {
+      this.renderError(error);
+    }
+  }
+
+  renderError(error) {
+    if (!this.root) return;
+    const detail = error instanceof Error ? error.message : String(error || 'Unknown rendering error');
+    console.warn('StudySprint rendering failed:', detail);
+    clear(this.root);
+    this.root.appendChild(h('section', { className: 'card render-error', role: 'alert' }, [
+      h('p', { className: 'eyebrow', text: 'Recoverable error' }),
+      h('h1', { text: 'StudySprint could not render this view' }),
+      h('p', { className: 'muted', text: 'Your browser data was not intentionally changed. Reload, export a backup, or return to a safe view.' }),
+      h('p', { className: 'field-error', text: detail }),
+      h('div', { className: 'form-actions' }, [
+        h('button', { className: 'btn btn-primary', type: 'button', onClick: () => globalThis.location.reload(), text: 'Reload' }),
+        h('a', { className: 'btn btn-ghost', href: '#dashboard', text: 'Dashboard' }),
+        h('button', { className: 'btn btn-ghost', type: 'button', onClick: () => this.exportData(), text: 'Export backup' }),
+      ]),
+    ]));
+    renderNavigation(document.getElementById('sidebar-nav'), currentRoute(), (next) => this.navigate(next));
+    renderNavigation(document.getElementById('bottom-nav'), currentRoute(), (next) => this.navigate(next), { mobileOnly: MOBILE_ROUTES });
+  }
+
+  _render() {
     if (!this.root) return;
     const route = currentRoute();
     const sessions = this.studyManager.getAll();

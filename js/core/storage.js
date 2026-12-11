@@ -12,7 +12,8 @@ function clone(value) {
 }
 
 function normalizeTimestamp(value, fallback = Date.now()) {
-  return Number.isFinite(Number(value)) && Number(value) >= 0 ? Math.floor(Number(value)) : fallback;
+  if (value === undefined) return fallback;
+  return typeof value === 'number' && Number.isFinite(value) && Number.isInteger(value) && value >= 0 ? value : fallback;
 }
 
 function normalizeId(value, usedIds, generateId) {
@@ -61,9 +62,10 @@ export function normalizeState(raw, { generateId = createUniqueId, now = Date.no
   }
 
   const rawGoals = source.goals && typeof source.goals === 'object' ? source.goals : {};
-  const rawTarget = Number(rawGoals.weeklyTargetMinutes);
-  const weeklyTargetMinutes = Number.isFinite(rawTarget) && rawTarget > 0
-    ? Math.max(1, Math.round(rawTarget))
+  const rawTarget = rawGoals.weeklyTargetMinutes;
+  const targetIsValidInteger = typeof rawTarget === 'number' && Number.isFinite(rawTarget) && Number.isInteger(rawTarget);
+  const weeklyTargetMinutes = targetIsValidInteger && rawTarget >= 1 && rawTarget <= Number.MAX_SAFE_INTEGER
+    ? rawTarget
     : DEFAULT_WEEKLY_TARGET_MINUTES;
 
   const rawPreferences = source.preferences && typeof source.preferences === 'object' ? source.preferences : {};
@@ -133,18 +135,19 @@ function validateBackup(text) {
       } else {
         usedIds.add(record.id);
       }
-      if (record.createdAt !== undefined && (!Number.isFinite(Number(record.createdAt)) || Number(record.createdAt) < 0)) {
-        errors.push(`Session ${index + 1}: createdAt must be a non-negative timestamp.`);
+      if (record.createdAt !== undefined && !(typeof record.createdAt === 'number' && Number.isFinite(record.createdAt) && Number.isInteger(record.createdAt) && record.createdAt >= 0)) {
+        errors.push(`Session ${index + 1}: createdAt must be a non-negative integer timestamp.`);
       }
-      if (record.updatedAt !== undefined && (!Number.isFinite(Number(record.updatedAt)) || Number(record.updatedAt) < 0)) {
-        errors.push(`Session ${index + 1}: updatedAt must be a non-negative timestamp.`);
+      if (record.updatedAt !== undefined && !(typeof record.updatedAt === 'number' && Number.isFinite(record.updatedAt) && Number.isInteger(record.updatedAt) && record.updatedAt >= 0)) {
+        errors.push(`Session ${index + 1}: updatedAt must be a non-negative integer timestamp.`);
       }
     });
   }
 
   const goals = parsed.goals;
-  if (!goals || typeof goals !== 'object' || !Number.isFinite(Number(goals.weeklyTargetMinutes)) || Number(goals.weeklyTargetMinutes) <= 0) {
-    errors.push('goals.weeklyTargetMinutes must be a positive number.');
+  const rawWeeklyTarget = goals && typeof goals === 'object' ? goals.weeklyTargetMinutes : undefined;
+  if (!goals || typeof goals !== 'object' || typeof rawWeeklyTarget !== 'number' || !Number.isFinite(rawWeeklyTarget) || !Number.isInteger(rawWeeklyTarget) || rawWeeklyTarget <= 0 || rawWeeklyTarget > Number.MAX_SAFE_INTEGER) {
+    errors.push('goals.weeklyTargetMinutes must be a positive integer.');
   }
   const preferences = parsed.preferences;
   if (preferences !== undefined) {
@@ -170,6 +173,7 @@ export class StorageManager {
       const raw = this.backend.getItem(this.key);
       if (!raw) return createDefaultState();
       const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || parsed.schemaVersion !== SCHEMA_VERSION) return createDefaultState();
       const normalized = normalizeState(parsed);
       this.lastError = '';
       return clone(normalized);

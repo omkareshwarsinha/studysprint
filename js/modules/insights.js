@@ -87,6 +87,19 @@ export function subjectInactivityAlerts(sessions = [], anchorDate = todayISO(), 
 
 export function weeklyTargetAlert(sessions = [], weeklyTargetMinutes = 0, anchorDate = todayISO()) {
   const progress = weeklyProgress(sessions, weeklyTargetMinutes, anchorDate);
+  if (!progress.hasValidTarget) {
+    return {
+      id: 'weekly-target-invalid',
+      type: 'info',
+      title: 'Weekly target needs a valid number',
+      message: 'Set a positive weekly target to calculate progress and remaining time.',
+      shortfallMinutes: 0,
+      remainingMinutes: 0,
+      percentage: 0,
+      progress,
+      rule: 'Division and shortfall are prevented until weeklyTargetMinutes is greater than zero.',
+    };
+  }
   if (progress.metTarget) {
     return {
       id: 'weekly-target-reached',
@@ -103,11 +116,12 @@ export function weeklyTargetAlert(sessions = [], weeklyTargetMinutes = 0, anchor
 
   const shortfallMinutes = progress.shortfallMinutes;
   const hours = formatHoursAmount(shortfallMinutes);
+  const unit = hours === '1' ? 'hour' : 'hours';
   return {
     id: 'weekly-target-shortfall',
     type: 'warning',
     title: 'Weekly target needs attention',
-    message: `You're ${hours} hours short of this week's target.`,
+    message: `You're ${hours} ${unit} short of this week's target.`,
     shortfallMinutes,
     remainingMinutes: shortfallMinutes,
     percentage: progress.percentage,

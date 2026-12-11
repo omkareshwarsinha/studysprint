@@ -1,4 +1,4 @@
-const CACHE_NAME = 'studysprint-shell-v1';
+const CACHE_NAME = 'studysprint-shell-v2';
 const APP_SHELL = [
   './',
   './index.html',
@@ -33,6 +33,16 @@ function absolute(path) {
   return new URL(path, self.location).href;
 }
 
+async function putCache(request, response, cacheKey = request) {
+  if (!response?.ok) return;
+  try {
+    const cache = await caches.open(CACHE_NAME);
+    await cache.put(cacheKey, response.clone());
+  } catch {
+    // Cache quota/security errors must not break an otherwise valid response.
+  }
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
@@ -57,12 +67,9 @@ self.addEventListener('fetch', (event) => {
 
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
-        .then((response) => {
-          if (response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(absolute('./index.html'), copy));
-          }
+      fetch(request, { cache: 'no-cache' })
+        .then(async (response) => {
+          await putCache(request, response, absolute('./index.html'));
           return response;
         })
         .catch(async () => (await caches.match(absolute('./index.html'))) || (await caches.match(absolute('./'))) || Response.error()),
@@ -70,13 +77,17 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Online requests check the network first; cache is the offline/failure
+  // fallback. This prevents an old cache-first response from persisting forever.
   event.respondWith(
-    caches.match(request).then((cached) => cached || fetch(request).then((response) => {
-      if (response.ok && response.type === 'basic') {
-        const copy = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+    (async () => {
+      try {
+        const response = await fetch(request, { cache: 'no-cache' });
+        await putCache(request, response);
+        return response;
+      } catch {
+        return (await caches.match(request)) || Response.error();
       }
-      return response;
-    })),
+    })(),
   );
 });

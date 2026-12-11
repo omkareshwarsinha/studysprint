@@ -6,8 +6,9 @@ export function renderNavigation(container, currentRoute = 'dashboard', onNaviga
   while (container.firstChild) container.removeChild(container.firstChild);
   const allowed = mobileOnly.length ? mobileOnly : ROUTES.map((route) => route.id);
   const routes = ROUTES.filter((route) => allowed.includes(route.id));
+  if (mobileOnly.length && !allowed.includes('settings')) routes.push({ id: 'settings', label: 'More', icon: 'settings', more: true });
   for (const route of routes) {
-    const active = route.id === currentRoute;
+    const active = route.id === currentRoute || (route.more && ['settings', 'about'].includes(currentRoute));
     const link = h('a', {
       className: `nav-link ${active ? 'active' : ''} ${className}`.trim(),
       href: `#${route.id}`,

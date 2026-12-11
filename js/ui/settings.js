@@ -46,6 +46,11 @@ export function renderSettings({ theme = 'dark', sessionCount = 0, onThemeChange
       h('p', { className: 'muted', text: 'Remove every saved session, reset weekly target and preferences. Export first if you want a backup.' }),
       h('button', { className: 'btn btn-danger', type: 'button', onClick: onClear, text: 'Clear all local data' }),
     ]),
+    h('section', { className: 'card' }, [
+      h('h2', { text: 'About StudySprint' }),
+      h('p', { className: 'muted', text: 'Privacy, architecture, features, credits, and AI disclosure.' }),
+      h('a', { className: 'btn btn-ghost', href: '#about', text: 'About & credits' }),
+    ]),
   ]);
 }
 

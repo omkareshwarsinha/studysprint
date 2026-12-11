@@ -11,7 +11,7 @@ StudySprint is a local-first, offline-capable, mobile-first Progressive Web App 
 - **Live app:** [https://omkareshwarsinha.github.io/studysprint/](https://omkareshwarsinha.github.io/studysprint/)
 - **Repository name:** `studysprint`; default branch `main`; GitHub Pages source **GitHub Actions**.
 
-Verified in this build: GitHub Actions **60 automated tests passed**; Pages deployment job succeeded; public repository visibility checked; **live HTTPS page + required assets retrieved**; required HTML, CSS, ES modules, manifest, service worker, and icon assets returned **HTTP 200 with non-empty content**; no login. Page/asset checks used plain unauthenticated HTTPS `curl`; a separate `gh repo view` checked public repository metadata. Actual Chromium rendering, physical Android/desktop testing, real screenshots, offline reload, PWA install, screen-reader testing, and video sharing remain separately listed as not performed, not implied.
+Verified in this build: GitHub Actions **60 automated tests passed** at commit `5356b6a`; local verification of the current changes has **78 automated tests passed**; Pages deployment job succeeded for the previously deployed commit; public repository visibility checked; **live HTTPS page + required assets retrieved**; required HTML, CSS, ES modules, manifest, service worker, and icon assets returned **HTTP 200 with non-empty content**; no login. Page/asset checks used plain unauthenticated HTTPS `curl`; a separate `gh repo view` checked public repository metadata. Actual Chromium rendering, physical Android/desktop testing, real screenshots, offline reload, PWA install, screen-reader testing, and video sharing remain separately listed as not performed, not implied. The current changes will be re-verified after deployment.
 
 ## Screenshots
 
@@ -283,21 +283,22 @@ No calculated totals, personal profile, credentials, API key, server token, or e
 
 ### Responsive
 
-- **Mobile:** compact fixed bottom navigation (six primary screens); touch targets at least 44px; readable 16px inputs; no page horizontal overflow; responsive charts; history table + card fallback; easy forms; safe-area padding; full features, not shrunk desktop.
+- **Mobile:** compact fixed bottom navigation (six primary screens + **More**); **More → Settings/Data Management → About & credits**, plus Settings → About; touch targets at least 44px; readable 16px inputs; no page horizontal overflow; responsive charts; history table + card fallback; easy forms; safe-area padding; full features, not shrunk desktop.
 - **Small phones**, tablet, laptop, desktop; desktop sidebar + wider grids/tables.
 - Dashboard/chart/card reflow; responsive tables; mobile/desktop screenshot checklist.
-- Screen readers: semantic landmarks, labels, `aria-live`, `aria-invalid`, `aria-describedby`, `aria-current`, progressbar attributes, chart titles/labels, keyboard focus; skip link; status messages.
+- Screen readers: semantic landmarks, labels (including custom subject), `aria-live`, `aria-invalid`, `aria-describedby`, `aria-current`, progressbar attributes, chart titles/labels, table `scope`, keyboard focus; skip link; status messages without duplicate per-field + summary alerts.
+- Re-rendering preserves in-progress field values + focus + selection + custom-subject visibility; rendering failures show safe recovery + backup/export + reload actions.
 - Confirmation for delete/clear/import; no injected user HTML.
 
 ## PWA and offline
 
 - `manifest.json`: StudySprint name/short name, repository-subpath-safe `start_url`, `scope`, `id`, standalone display, theme/background `#090E18`, PNG + SVG icons, shortcuts, education/productivity category.
 - Original SVG source + generated 192/512 PNG + apple-touch icon; no external assets.
-- `sw.js`: versioned `studysprint-shell-v1`, precache complete app shell, CSS, ES modules, manifest, icons; activate old-cache cleanup; `clients.claim`; `skipWaiting`.
-- GET same-origin caching; cache-first shell/assets with network fill; offline navigation fallback to `index.html`; no external requests cached.
+- `sw.js`: versioned `studysprint-shell-v2`, precache complete app shell, CSS, ES modules, manifest, icons; activate old-cache cleanup; `clients.claim`; `skipWaiting`.
+- GET same-origin **network-first** requests revalidate cached shell/assets online; cached responses are fallback when network fails; navigation falls back to `index.html`; no external requests are cached.
 - Registration `./sw.js`, scope `./`; all HTML/CSS/JS/manifest/icon paths and ES-module imports are relative for GitHub Pages repository subpath.
 - **Offline scope:** app shell/assets + records saved in browser. Offline reload after assets have cached; user records are not sent to a server. Service-worker registration failure never blocks local-storage app use.
-- Service-worker cache updates require version bump when changing cached assets; localStorage data schema version remains independent.
+- Service-worker cache updates use a versioned shell cache + network revalidation; retain version bumps for release control; localStorage data schema version remains independent. Cache write failures don’t break valid responses.
 
 ## Local development
 

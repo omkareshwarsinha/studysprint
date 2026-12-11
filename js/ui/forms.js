@@ -26,7 +26,7 @@ function fieldShell(formId, name, label, control, hint = '') {
   control.setAttribute('aria-describedby', describedBy);
   if (name !== 'topic') control.required = true;
 
-  const error = h('p', { className: 'field-error', id: errorId, role: 'alert' });
+  const error = h('p', { className: 'field-error', id: errorId });
   error.hidden = true;
   return h('div', { className: 'form-field', dataset: { field: name } }, [
     h('label', { className: 'form-label', htmlFor: `${formId}-${name}`, text: label }),
@@ -50,7 +50,9 @@ export function renderSessionForm({
   const dateInput = h('input', { type: 'date', value: source.date || todayISO(), autocomplete: 'off' });
   const subjectSelect = h('select', { className: 'subject-select' });
   const customSubject = h('input', { type: 'text', className: 'custom-subject', placeholder: 'Enter subject name', maxlength: '120', autocomplete: 'off' });
-  customSubject.hidden = true;
+
+  const customSubjectField = fieldShell(formId, 'customSubject', 'Custom subject', customSubject, 'Enter a subject not listed above.');
+  customSubjectField.hidden = true;
 
   const knownSubjects = uniqueSorted([...COMMON_SUBJECTS, ...subjects, source.subject || '']);
   const blankOption = h('option', { value: '', text: 'Choose a subject' });
@@ -86,7 +88,7 @@ export function renderSessionForm({
 
   const syncCustomSubject = () => {
     const showCustom = subjectSelect.value === '__custom';
-    customSubject.hidden = !showCustom;
+    customSubjectField.hidden = !showCustom;
     customSubject.required = showCustom;
     if (showCustom && !customSubject.value && !source.subject) customSubject.value = '';
     if (showCustom) customSubject.focus();
@@ -98,12 +100,12 @@ export function renderSessionForm({
     h('div', { className: 'form-grid' }, [
       fieldShell(formId, 'date', 'Date', dateInput),
       fieldShell(formId, 'subject', 'Subject', subjectSelect, 'Choose a subject or add your own.'),
-      h('div', { className: 'form-field custom-subject-field' }, [customSubject]),
+      customSubjectField,
       fieldShell(formId, 'minutes', 'Minutes studied', minutesInput, 'Positive number of minutes.'),
       fieldShell(formId, 'confidence', 'Confidence rating', confidenceSelect, '1 = very shaky · 5 = very confident.'),
       fieldShell(formId, 'topic', 'Topic (optional)', topicInput),
     ]),
-    h('div', { className: 'form-summary', role: 'alert', hidden: true }),
+    h('div', { className: 'form-summary', role: 'alert', hidden: true, 'aria-live': 'polite' }),
     h('div', { className: 'form-actions' }, [
       h('button', { className: 'btn btn-primary', type: 'submit', text: submitLabel }),
       onCancel ? h('button', { className: 'btn btn-ghost', type: 'button', onClick: onCancel, text: 'Cancel' }) : null,
@@ -127,7 +129,9 @@ export function renderSessionForm({
     const summaryMessages = [];
     for (const [name, rawMessages] of Object.entries(errors || {})) {
       const messages = Array.isArray(rawMessages) ? rawMessages : [rawMessages];
-      const fieldName = name === 'customSubject' ? 'subject' : name;
+      let fieldName = name;
+      if (name === 'customSubject') fieldName = 'customSubject';
+      else if (name === 'subject' && subjectSelect.value === '__custom') fieldName = 'customSubject';
       const wrapper = form.querySelector(`[data-field="${fieldName}"]`);
       if (!wrapper) {
         summaryMessages.push(...messages.map(String));
@@ -142,7 +146,7 @@ export function renderSessionForm({
       if (message && !firstInvalid) firstInvalid = control;
       summaryMessages.push(...messages.filter(Boolean).map(String));
     }
-    // Subject custom-input errors still attach to the subject field.
+    // Subject errors target customSubject only when the custom option is selected.
     const summary = form.querySelector('.form-summary');
     summary.textContent = summaryMessages.length ? `Please correct ${summaryMessages.length} field${summaryMessages.length === 1 ? '' : 's'}. ${summaryMessages[0]}` : 'Please correct the highlighted fields.';
     summary.hidden = false;
@@ -189,7 +193,7 @@ export function renderWeeklyGoalForm({ weeklyTargetMinutes = 600, onSubmit, onCa
   const formId = `goal-form-${++formCounter}`;
   const hours = Number(weeklyTargetMinutes || 600) / 60;
   const input = h('input', { type: 'number', min: '0.01', step: '0.25', inputmode: 'decimal', value: String(Math.round(hours * 100) / 100), name: 'weeklyTargetHours', id: `${formId}-weeklyTargetHours`, 'aria-invalid': 'false', 'aria-describedby': `${formId}-weeklyTargetHours-error` });
-  const error = h('p', { className: 'field-error', id: `${formId}-weeklyTargetHours-error`, role: 'alert', hidden: true });
+  const error = h('p', { className: 'field-error', id: `${formId}-weeklyTargetHours-error`, hidden: true });
   const summary = h('p', { className: 'form-summary', role: 'alert', hidden: true });
 
   const form = h('form', { className: 'goal-form card', id: formId, noValidate: true }, [

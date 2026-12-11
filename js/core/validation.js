@@ -12,9 +12,16 @@ function isBlank(value) {
 }
 
 function toFiniteNumber(value) {
-  if (value === null || value === undefined || value === '' || typeof value === 'boolean') return Number.NaN;
-  const number = Number(value);
-  return Number.isFinite(number) ? number : Number.NaN;
+  // Only real numbers and explicitly numeric strings cross this boundary. In
+  // particular, singleton arrays, booleans, null, and objects are not numbers.
+  if (typeof value === 'number') return Number.isFinite(value) ? value : Number.NaN;
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (!trimmed) return Number.NaN;
+    const number = Number(trimmed);
+    return Number.isFinite(number) ? number : Number.NaN;
+  }
+  return Number.NaN;
 }
 
 function push(errors, field, message) {
@@ -71,6 +78,8 @@ export function validateSessionInput(input = {}) {
     push(errors, 'minutes', 'Minutes must be greater than zero.');
   } else if (minutes <= 0) {
     push(errors, 'minutes', 'Minutes must be a positive number.');
+  } else if (minutes > Number.MAX_SAFE_INTEGER) {
+    push(errors, 'minutes', 'Minutes are too large; enter a realistic study duration.');
   }
 
   const rawConfidence = source.confidence;
@@ -108,7 +117,9 @@ export function validateWeeklyTargetMinutes(minutes) {
   if (isBlank(minutes)) return { ok: false, errors: { weeklyTargetMinutes: [BLANK] }, value: null };
   if (Number.isNaN(value)) return { ok: false, errors: { weeklyTargetMinutes: ['Weekly target must be a valid number.'] }, value: null };
   if (value <= 0) return { ok: false, errors: { weeklyTargetMinutes: ['Weekly target must be greater than zero.'] }, value: null };
-  return { ok: true, errors: {}, value: Math.max(1, Math.round(value)) };
+  const rounded = Math.round(value);
+  if (!Number.isFinite(rounded) || rounded < 1 || rounded > Number.MAX_SAFE_INTEGER) return { ok: false, errors: { weeklyTargetMinutes: ['Weekly target is too large; enter a realistic number.'] }, value: null };
+  return { ok: true, errors: {}, value: rounded };
 }
 
 export function validateWeeklyTargetHours(hours) {
@@ -116,8 +127,11 @@ export function validateWeeklyTargetHours(hours) {
   if (isBlank(hours)) return { ok: false, errors: { weeklyTargetHours: [BLANK] }, value: null };
   if (Number.isNaN(numericHours)) return { ok: false, errors: { weeklyTargetHours: ['Weekly target must be a valid number.'] }, value: null };
   if (numericHours <= 0) return { ok: false, errors: { weeklyTargetHours: ['Weekly target must be greater than zero.'] }, value: null };
-  const minutes = Math.round(numericHours * 60);
+  const exactMinutes = numericHours * 60;
+  const minutes = Math.round(exactMinutes);
+  if (!Number.isFinite(exactMinutes) || !Number.isFinite(minutes)) return { ok: false, errors: { weeklyTargetHours: ['Weekly target is too large; enter a realistic number.'] }, value: null };
   if (minutes < 1) return { ok: false, errors: { weeklyTargetHours: ['Weekly target must be at least one minute.'] }, value: null };
+  if (minutes > Number.MAX_SAFE_INTEGER) return { ok: false, errors: { weeklyTargetHours: ['Weekly target is too large; enter a realistic number.'] }, value: null };
   return { ok: true, errors: {}, value: minutes };
 }
 

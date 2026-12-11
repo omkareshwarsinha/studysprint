@@ -115,6 +115,7 @@ export function formatDisplayDate(isoDate, locale = undefined) {
 export function formatMinutes(minutes) {
   if (!Number.isFinite(Number(minutes)) || Number(minutes) <= 0) return '0m';
   const value = Number(minutes);
+  if (value > Number.MAX_SAFE_INTEGER) return 'Value too large';
   let hours = Math.floor(value / 60);
   let remainder = Math.round((value - hours * 60) * 100) / 100;
   if (remainder === 60) { hours += 1; remainder = 0; }

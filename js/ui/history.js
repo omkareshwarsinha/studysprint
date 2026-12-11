@@ -119,7 +119,8 @@ export function renderHistory({
     }
 
     const table = h('table', { className: 'history-table' }, [
-      h('thead', {}, [h('tr', {}, [h('th', { text: 'Date' }), h('th', { text: 'Subject' }), h('th', { text: 'Topic' }), h('th', { text: 'Minutes' }), h('th', { text: 'Confidence' }), h('th', { text: 'Actions' })])]),
+      h('caption', { className: 'sr-only', text: `${matching.length} study session${matching.length === 1 ? '' : 's'}, newest first` }),
+      h('thead', {}, [h('tr', {}, [h('th', { scope: 'col', text: 'Date' }), h('th', { scope: 'col', text: 'Subject' }), h('th', { scope: 'col', text: 'Topic' }), h('th', { scope: 'col', text: 'Minutes' }), h('th', { scope: 'col', text: 'Confidence' }), h('th', { scope: 'col', text: 'Actions' })])]),
       h('tbody', {}, matching.map((session) => renderSessionRow(session, onEdit, onDelete))),
     ]);
     results.appendChild(h('div', { className: 'history-table-wrap' }, [table]));

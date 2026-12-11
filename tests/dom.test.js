@@ -201,7 +201,7 @@ test('DOM smoke + full F1–F6 interaction flow with safe rendering, persistence
   assert.equal(savedState().sessions.length, 0);
 
   await navigate('dashboard');
-  assert.ok(window.document.querySelector('.dashboard-screen').textContent.includes(`You're 1 hours short of this week's target.`) || window.document.querySelector('.dashboard-screen').textContent.includes(`You're 1 hours short`));
+  assert.ok(window.document.querySelector('.dashboard-screen').textContent.includes(`You're 1 hour short of this week's target.`));
   assert.ok(!window.document.querySelector('.dashboard-screen').textContent.includes('Science needs revision')); // no recorded Science inactivity invented
 
   // Persistence reopen simulation: reload app state from same localStorage.
