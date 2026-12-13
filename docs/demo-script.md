@@ -8,6 +8,8 @@
 **Data:** fictional study entries only; no real personal information or secrets  
 **Status:** script prepared; no rendered video, uploaded link, or completed sharing is claimed
 
+**Recording tip:** in Settings, choose **Load demo data** (confirm) to populate fictional, relative-to-today sessions if you do not want to type them on camera. It replaces current sessions after confirmation; export first if needed.
+
 ## 0:00 — Introduce the project and problem
 
 “Hi, I'm presenting StudySprint, a smart study planner. Students often know how long they studied but not where their time went, which subjects were neglected, which recorded subjects need revision, or whether they are on track for a weekly target. StudySprint turns ordinary study logs into clear, explainable feedback. The tagline is **Study smarter. Grow consistently.**”

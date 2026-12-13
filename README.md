@@ -11,7 +11,7 @@ StudySprint is a local-first, offline-capable, mobile-first Progressive Web App 
 - **Live app:** [https://omkareshwarsinha.github.io/studysprint/](https://omkareshwarsinha.github.io/studysprint/)
 - **Repository name:** `studysprint`; default branch `main`; GitHub Pages source **GitHub Actions**.
 
-Last verified deployment (commit `0f5e741`): GitHub Actions **78 automated tests passed**; Pages deployment succeeded; public repository visibility checked; **live HTTPS page + required assets retrieved**; required HTML, CSS, ES modules, manifest, service worker, and icon assets returned **HTTP 200 with non-empty content**; key HTML, service-worker, and app-module published bytes matched local; no login. Page/asset checks used plain unauthenticated HTTPS `curl`; a separate `gh repo view` checked public repository metadata. The current release adds explicit confidence selection, dashboard hierarchy and accessibility improvements; its deployment is verified after CI, and this paragraph is updated only with verified results.
+Verified deployment (commit `dd39525`): GitHub Actions **88 automated tests passed**; a fresh clone with `npm ci` also passed; Pages deployment succeeded; public repository visibility checked; **live HTTPS page + every precached app-shell asset retrieved**; all required HTML, CSS, ES modules, manifest, service worker, and icons returned **HTTP 200 with non-empty content**; published `sw.js` and `demo-data.js` bytes matched local; no login. Page/asset checks used plain unauthenticated HTTPS `curl`; a separate `gh repo view` checked public repository metadata.
 
 Actual Chromium rendering, physical Android/desktop testing, real screenshots, offline reload, PWA install, screen-reader testing, and video sharing remain separately listed as not performed, not implied.
 
@@ -382,6 +382,7 @@ The in-app browser was disconnected; no system Chromium/Firefox was installed; P
 - The service worker uses network-first revalidation with a versioned cache fallback. Offline reuse only works after assets have been cached, and real-browser update/offline behavior still needs manual verification.
 - Public repository + live HTTPS reachability + published asset reachability are verified; actual Chromium rendering, real screenshots, rendered/shared explanation video, Android/desktop verification, offline verification, PWA installation, and screen-reader verification remain pending unless explicitly marked complete above.
 - Explanation-video **script** is included; no video file or YouTube/Drive link is claimed.
+- Loading fictional demo data replaces current study sessions after confirmation; weekly target and theme stay unchanged. Export first if the existing sessions matter.
 
 ## Explanation video
 
