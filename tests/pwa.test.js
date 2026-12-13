@@ -44,7 +44,7 @@ test('service worker precaches every app-shell asset; all entries resolve in rep
   const entries = [...shell.matchAll(/'([^']+)'/g)].map((match) => match[1]);
   assert.ok(entries.length >= 25);
   assert.ok(entries.includes('./')); assert.ok(entries.includes('./index.html')); assert.ok(entries.includes('./sw.js') === false); // active SW already installed
-  for (const file of ['css/main.css','css/components.css','css/responsive.css','js/app.js','js/config.js','js/core/date-utils.js','js/core/id.js','js/core/storage.js','js/core/validation.js','js/modules/analytics.js','js/modules/filters.js','js/modules/goal-manager.js','js/modules/insights.js','js/modules/study-manager.js','js/ui/components.js','js/ui/dashboard.js','js/ui/forms.js','js/ui/history.js','js/ui/navigation.js','js/ui/settings.js']) assert.ok(entries.includes(`./${file}`), `cache ${file}`);
+  for (const file of ['css/main.css','css/components.css','css/responsive.css','js/app.js','js/config.js','js/core/date-utils.js','js/core/id.js','js/core/storage.js','js/core/validation.js','js/modules/analytics.js','js/modules/demo-data.js','js/modules/filters.js','js/modules/goal-manager.js','js/modules/insights.js','js/modules/study-manager.js','js/ui/components.js','js/ui/dashboard.js','js/ui/forms.js','js/ui/history.js','js/ui/navigation.js','js/ui/settings.js']) assert.ok(entries.includes(`./${file}`), `cache ${file}`);
   for (const entry of entries) {
     if (entry === './') { await exists('index.html'); continue; }
     await exists(entry.replace(/^\.\//, ''));

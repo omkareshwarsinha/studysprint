@@ -1,4 +1,4 @@
-const CACHE_NAME = 'studysprint-shell-v2';
+const CACHE_NAME = 'studysprint-shell-v3';
 const APP_SHELL = [
   './',
   './index.html',
@@ -13,6 +13,7 @@ const APP_SHELL = [
   './js/core/storage.js',
   './js/core/validation.js',
   './js/modules/analytics.js',
+  './js/modules/demo-data.js',
   './js/modules/filters.js',
   './js/modules/goal-manager.js',
   './js/modules/insights.js',

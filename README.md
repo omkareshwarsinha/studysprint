@@ -299,7 +299,7 @@ No calculated totals, personal profile, credentials, API key, server token, or e
 
 - `manifest.json`: StudySprint name/short name, repository-subpath-safe `start_url`, `scope`, `id`, standalone display, theme/background `#090E18`, PNG + SVG icons, shortcuts, education/productivity category.
 - Original SVG source + generated 192/512 PNG + apple-touch icon; no external assets.
-- `sw.js`: versioned `studysprint-shell-v2`, precache complete app shell, CSS, ES modules, manifest, icons; activate old-cache cleanup; `clients.claim`; `skipWaiting`.
+- `sw.js`: versioned `studysprint-shell-v3`, precache complete app shell, CSS, ES modules, manifest, icons; activate old-cache cleanup; `clients.claim`; `skipWaiting`.
 - GET same-origin **network-first** requests revalidate cached shell/assets online; cached responses are fallback when network fails; navigation falls back to `index.html`; no external requests are cached.
 - Registration `./sw.js`, scope `./`; all HTML/CSS/JS/manifest/icon paths and ES-module imports are relative for GitHub Pages repository subpath.
 - **Offline scope:** app shell/assets + records saved in browser. Offline reload after assets have cached; user records are not sent to a server. Service-worker registration failure never blocks local-storage app use.
