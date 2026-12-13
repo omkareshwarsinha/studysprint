@@ -19,7 +19,7 @@ export function renderNavigation(container, currentRoute = 'dashboard', onNaviga
         event.preventDefault();
         onNavigate(route.id);
       },
-    }, [icon(route.icon, 'nav-icon'), h('span', { className: 'nav-label', text: route.label })]);
+    }, [icon(route.icon, 'nav-icon'), h('span', { className: 'nav-label', text: mobileOnly.length ? (route.shortLabel || route.label) : route.label })]);
     container.appendChild(link);
   }
 }

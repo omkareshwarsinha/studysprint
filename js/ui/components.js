@@ -1,5 +1,3 @@
-import { formatMinutes } from '../core/date-utils.js';
-
 export function h(tag, attributes = {}, children = []) {
   const node = document.createElement(tag);
   const attrs = attributes && typeof attributes === 'object' ? attributes : {};
@@ -151,16 +149,21 @@ export function renderSvgBarChart(rows = [], { title = 'Chart', valueKey = 'valu
   const numericValues = safeRows.map((row) => Math.max(0, Number(row[valueKey]) || 0));
   const maxValue = Math.max(1, ...numericValues);
 
+  const dataSummary = safeRows.slice(0, 6)
+    .map((row) => `${String(row[labelKey] ?? '')}: ${formatValue(Math.max(0, Number(row[valueKey]) || 0))}`)
+    .join('; ');
+  const accessibleLabel = `${title}.${dataSummary ? ` ${dataSummary}` : ''}`.slice(0, 300);
+
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('class', 'svg-chart');
   svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
   svg.setAttribute('width', '100%');
   svg.setAttribute('role', 'img');
-  svg.setAttribute('aria-label', title);
+  svg.setAttribute('aria-label', accessibleLabel);
   svg.setAttribute('preserveAspectRatio', 'xMinYMin meet');
 
   const svgTitle = document.createElementNS('http://www.w3.org/2000/svg', 'title');
-  svgTitle.textContent = title;
+  svgTitle.textContent = accessibleLabel;
   svg.appendChild(svgTitle);
 
   safeRows.forEach((row, index) => {
@@ -211,8 +214,4 @@ export function renderSvgBarChart(rows = [], { title = 'Chart', valueKey = 'valu
   });
 
   return svg;
-}
-
-export function minutesFormatter(value) {
-  return formatMinutes(value);
 }

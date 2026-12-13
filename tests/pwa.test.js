@@ -53,7 +53,7 @@ test('service worker precaches every app-shell asset; all entries resolve in rep
 
 test('service worker uses correct registration scope, offline navigation fallback, cache activation, no external request interception', async () => {
   const [sw, app] = await Promise.all([readFile(new URL('sw.js', root), 'utf8'), readFile(new URL('js/app.js', root), 'utf8')]);
-  assert.ok(app.includes("register('./sw.js', { scope: './' })"));
+  assert.ok(app.includes("register('./sw.js', { scope: './', updateViaCache: 'none' })"));
   assert.ok(sw.includes("caches.match(absolute('./index.html'))"));
   assert.ok(sw.includes('caches.delete'));
   assert.ok(sw.includes('clients.claim'));

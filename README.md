@@ -11,7 +11,9 @@ StudySprint is a local-first, offline-capable, mobile-first Progressive Web App 
 - **Live app:** [https://omkareshwarsinha.github.io/studysprint/](https://omkareshwarsinha.github.io/studysprint/)
 - **Repository name:** `studysprint`; default branch `main`; GitHub Pages source **GitHub Actions**.
 
-Verified in this build: GitHub Actions **78 automated tests passed**; Pages deployment succeeded for current `main`; local clean-checkout tests passed; public repository visibility checked; **live HTTPS page + required assets retrieved**; required HTML, CSS, ES modules, manifest, service worker, and icon assets returned **HTTP 200 with non-empty content**; key HTML, service-worker, and app-module published bytes match local; no login. Page/asset checks used plain unauthenticated HTTPS `curl`; a separate `gh repo view` checked public repository metadata. Actual Chromium rendering, physical Android/desktop testing, real screenshots, offline reload, PWA install, screen-reader testing, and video sharing remain separately listed as not performed, not implied.
+Last verified deployment (commit `0f5e741`): GitHub Actions **78 automated tests passed**; Pages deployment succeeded; public repository visibility checked; **live HTTPS page + required assets retrieved**; required HTML, CSS, ES modules, manifest, service worker, and icon assets returned **HTTP 200 with non-empty content**; key HTML, service-worker, and app-module published bytes matched local; no login. Page/asset checks used plain unauthenticated HTTPS `curl`; a separate `gh repo view` checked public repository metadata. The current release adds explicit confidence selection, dashboard hierarchy and accessibility improvements; its deployment is verified after CI, and this paragraph is updated only with verified results.
+
+Actual Chromium rendering, physical Android/desktop testing, real screenshots, offline reload, PWA install, screen-reader testing, and video sharing remain separately listed as not performed, not implied.
 
 ## Screenshots
 
@@ -34,7 +36,8 @@ Students often cannot see where study time goes, which subjects receive less att
 - Reject blank subjects, blank fields, impossible calendar dates, malformed dates, negative numbers, zero, non-number values, and invalid confidence.
 - Accept positive minutes and **confidence 1–5**.
 - Optional topic.
-- Common-subject selector plus custom subject.
+- Common-subject selector plus labelled custom subject.
+- **Confidence is an explicit choice**: no silent default is applied when adding a session.
 - Field-level validation, correction guidance, safe text rendering, generated unique IDs, `createdAt`, and `updatedAt`.
 - Future calendar dates can be saved in history but are not counted as completed study time; impossible dates cannot be saved.
 
@@ -42,7 +45,7 @@ Students often cannot see where study time goes, which subjects receive less att
 
 - Display saved records **newest first**; tie-breakers are `createdAt`, `updatedAt`, then id, and multiple sessions per day are retained.
 - Persist in browser `localStorage` after refresh, navigation, and browser reopening when browser storage is available.
-- Session-only in-memory fallback if persistent browser storage cannot be obtained; it cannot survive page closure.
+- Session-only in-memory fallback if persistent browser storage cannot be obtained; it cannot survive page closure. An in-app banner states this limitation instead of implying persistence.
 - Useful empty states for no records and no matches.
 - Recover safely from malformed JSON, malformed persisted sessions, unknown fields, invalid timestamps, duplicate IDs, and invalid storage shapes.
 - Safe export and strictly validated import of versioned JSON backups.
@@ -154,7 +157,7 @@ The per-subject confidence table also lists average, minimum, maximum, session c
 4. **Analytics** — subject distribution, rolling seven-day subject totals, daily trends, eight rolling seven-day periods, confidence distribution, per-subject confidence, weekday activity patterns.
 5. **Goals** — weekly target, completed, remaining, progress, form.
 6. **Smart insights** — inactivity, Science check, weekly target, weakest subject, contextual suggestions.
-7. **Settings / data** — dark/light preference, export, validated import with confirmation, clear with confirmation, schema info.
+7. **Settings / data** — dark/light preference, export, keyboard-accessible validated import with confirmation, fictional demo-data loader with confirmation, clear with confirmation, schema info.
 8. **About / credits** — problem, users, privacy, architecture, technology, AI disclosure.
 
 ## Technical architecture
@@ -286,8 +289,10 @@ No calculated totals, personal profile, credentials, API key, server token, or e
 - **Mobile:** compact fixed bottom navigation (six primary screens + **More**); **More → Settings/Data Management → About & credits**, plus Settings → About; touch targets at least 44px; readable 16px inputs; no page horizontal overflow; responsive charts; history table + card fallback; easy forms; safe-area padding; full features, not shrunk desktop.
 - **Small phones**, tablet, laptop, desktop; desktop sidebar + wider grids/tables.
 - Dashboard/chart/card reflow; responsive tables; mobile/desktop screenshot checklist.
-- Screen readers: semantic landmarks, labels (including custom subject), `aria-live`, `aria-invalid`, `aria-describedby`, `aria-current`, progressbar attributes, chart titles/labels, table `scope`, keyboard focus; skip link; status messages without duplicate per-field + summary alerts.
-- Re-rendering preserves in-progress field values + focus + selection + custom-subject visibility; rendering failures show safe recovery + backup/export + reload actions.
+- Screen readers: semantic landmarks, labels (including custom subject), `aria-live`, `aria-invalid`, `aria-describedby`, `aria-current`, progressbar attributes, chart titles/data-summary labels, table `scope`, keyboard focus; skip link; status messages without duplicate per-field + summary alerts; the history result count is announced instead of the rebuilt table.
+- Keyboard-accessible **Import JSON** button controls the hidden file input.
+- Route changes move focus to the new view heading; same-route re-rendering preserves in-progress field values + focus + selection + custom-subject visibility.
+- Rendering failures show safe recovery + backup/export + reload actions.
 - Confirmation for delete/clear/import; no injected user HTML.
 
 ## PWA and offline
@@ -334,7 +339,7 @@ GitHub authorization, GitHub Pages enablement, public-repository creation, push,
 
 ## Testing performed in this build environment
 
-Actual automated tests run locally with Node's built-in test runner + JSDOM (development-only). Current committed checks cover all requested scenarios. Re-run `npm test` for current counts. Coverage includes:
+Actual automated tests run locally with Node's built-in test runner + JSDOM (development-only). The current suite contains **88 tests**; re-run `npm test` for the exact result. Coverage includes:
 
 1. valid add + normalization; optional topic; generated unique ids; createdAt/updatedAt.
 2. reject blank subject; blank required fields; impossible/malformed dates; negative; zero; invalid; non-finite; confidence outside 1–5; confidence non-integer; invalid persisted data.
@@ -352,6 +357,12 @@ Actual automated tests run locally with Node's built-in test runner + JSDOM (dev
 14. malformed JSON; malformed storage; safe failure; safe export/import; strict backup; injection-safe rendering; XSS-like subject/topic.
 15. PWA manifest/cache list/local asset checks; service-worker syntax; service-worker relative scope/path checks.
 16. DOM full F1–F6 flow; all routes; no critical console errors in JSDOM; mobile/desktop **responsive CSS** presence, not real layout.
+17. explicit confidence choice (no silent default); custom-subject label/error/focus; keyboard-accessible import control.
+18. chart text alternatives; concise history result announcement; route-change heading focus; same-route field/focus preservation; render error recovery.
+19. service-worker network revalidation, offline cache fallback, safe non-GET/external handling, old-cache cleanup.
+20. strict persisted schema/type/timestamp/goal validation; numeric overflow rejection; future-only Science rendering; singular alert grammar.
+21. fictional demo data (relative valid dates, seven-day window, real inactivity + target alerts) and confirmed demo loading in Settings.
+22. subject-filter reset after its last record is deleted; single empty state on empty Analytics; explicit confidence selection; route focus; chart text alternatives.
 
 ### Real-browser checks not performed here
 
@@ -368,7 +379,7 @@ The in-app browser was disconnected; no system Chromium/Firefox was installed; P
 - Weekly progress is rolling seven days, not a school's official calendar week.
 - Analytics can only reflect saved accuracy; no syllabus, exam weighting, spaced-repetition model, or external grades.
 - No live AI; suggestions are transparent deterministic heuristics.
-- Service-worker update policy uses versioned cache; updating cached assets requires cache version bump/redeploy.
+- The service worker uses network-first revalidation with a versioned cache fallback. Offline reuse only works after assets have been cached, and real-browser update/offline behavior still needs manual verification.
 - Public repository + live HTTPS reachability + published asset reachability are verified; actual Chromium rendering, real screenshots, rendered/shared explanation video, Android/desktop verification, offline verification, PWA installation, and screen-reader verification remain pending unless explicitly marked complete above.
 - Explanation-video **script** is included; no video file or YouTube/Drive link is claimed.
 

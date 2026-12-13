@@ -11,14 +11,14 @@ export const CONFIDENCE_MAX = 5;
 export const DEFAULT_THEME = 'dark';
 
 export const ROUTES = [
-  { id: 'dashboard', label: 'Dashboard', icon: 'dashboard' },
-  { id: 'add', label: 'Add session', icon: 'add' },
-  { id: 'history', label: 'History', icon: 'history' },
-  { id: 'analytics', label: 'Analytics', icon: 'analytics' },
-  { id: 'goals', label: 'Goals', icon: 'goals' },
-  { id: 'insights', label: 'Insights', icon: 'insights' },
-  { id: 'settings', label: 'Settings', icon: 'settings' },
-  { id: 'about', label: 'About', icon: 'about' },
+  { id: 'dashboard', label: 'Dashboard', shortLabel: 'Home', icon: 'dashboard' },
+  { id: 'add', label: 'Add session', shortLabel: 'Add', icon: 'add' },
+  { id: 'history', label: 'History', shortLabel: 'History', icon: 'history' },
+  { id: 'analytics', label: 'Analytics', shortLabel: 'Charts', icon: 'analytics' },
+  { id: 'goals', label: 'Goals', shortLabel: 'Goals', icon: 'goals' },
+  { id: 'insights', label: 'Insights', shortLabel: 'Insights', icon: 'insights' },
+  { id: 'settings', label: 'Settings', shortLabel: 'More', icon: 'settings' },
+  { id: 'about', label: 'About', shortLabel: 'About', icon: 'about' },
 ];
 
 export const MOBILE_ROUTES = ['dashboard', 'add', 'history', 'analytics', 'goals', 'insights'];

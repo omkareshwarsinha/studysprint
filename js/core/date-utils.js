@@ -76,11 +76,6 @@ export function diffDaysISO(startISO, endISO) {
   return end - start;
 }
 
-export function compareISODate(left, right) {
-  if (!isValidISODate(left) || !isValidISODate(right)) return null;
-  return left.localeCompare(right);
-}
-
 export function lastSevenDayKeys(anchorDate = todayISO()) {
   if (!isValidISODate(anchorDate)) return [];
   const start = addDaysISO(anchorDate, -6);
@@ -95,11 +90,6 @@ export function isDateInLastSevenDays(sessionDate, anchorDate = todayISO()) {
   if (!isValidISODate(sessionDate) || !isValidISODate(anchorDate)) return false;
   const start = addDaysISO(anchorDate, -6);
   return sessionDate >= start && sessionDate <= anchorDate;
-}
-
-export function isFutureDate(sessionDate, anchorDate = todayISO()) {
-  if (!isValidISODate(sessionDate) || !isValidISODate(anchorDate)) return false;
-  return sessionDate > anchorDate;
 }
 
 export function formatDisplayDate(isoDate, locale = undefined) {
@@ -136,14 +126,4 @@ export function formatHoursAmount(minutes) {
   if (Number.isInteger(hours)) return String(hours);
   const rounded = Math.round(hours * 100) / 100;
   return String(rounded);
-}
-
-export function weekdayName(isoDate, locale = undefined) {
-  const parsed = parseISODate(isoDate);
-  if (!parsed) return '';
-  try {
-    return new Intl.DateTimeFormat(locale, { weekday: 'long' }).format(parsed);
-  } catch {
-    return ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][parsed.getDay()];
-  }
 }

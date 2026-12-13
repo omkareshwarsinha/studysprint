@@ -125,19 +125,20 @@ code { font-family: var(--mono); }
 .section-header p { color: var(--muted); font-size: 0.84rem; margin-bottom: 0; max-width: 72ch; }
 .section-actions, .form-actions, .filter-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .app-footer { padding: 18px clamp(18px, 3vw, 38px) 30px; color: var(--muted); text-align: center; font-size: 0.74rem; }
+.storage-banner { margin: 16px clamp(18px, 3vw, 38px) 0; padding: 11px 14px; border: 1px solid color-mix(in srgb, var(--warning) 48%, var(--border)); border-radius: var(--radius-sm); background: var(--warning-soft); color: var(--text); font-size: 0.82rem; }
+.storage-banner[hidden] { display: none; }
 
 .btn { display: inline-flex; justify-content: center; align-items: center; gap: 8px; min-height: 44px; padding: 10px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); font-weight: 700; font-size: 0.88rem; line-height: 1.2; box-shadow: inset 0 1px 0 rgba(255,255,255,0.05); transition: transform 160ms ease, background 160ms ease, border-color 160ms ease, box-shadow 160ms ease; }
 .btn:hover { background: var(--surface-hover); border-color: var(--border-strong); transform: translateY(-1px); }
 .btn:active { transform: translateY(0); }
 .btn-primary { background: var(--accent); border-color: rgba(255,255,255,0.20); color: #090E18; box-shadow: var(--shadow-clay); }
 .btn-primary:hover { background: var(--accent); border-color: var(--accent-glow); color: #090E18; }
+.btn-primary:focus-visible { outline-color: var(--text); }
 .btn-ghost { background: transparent; }
 .btn-danger { background: var(--danger-soft); border-color: color-mix(in srgb, var(--danger) 45%, transparent); color: var(--danger); }
 .icon-btn { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--muted-strong); transition: background 160ms ease, color 160ms ease, transform 160ms ease; }
 .icon-btn:hover { background: var(--surface-hover); color: var(--text); transform: translateY(-1px); }
 .icon-btn-danger:hover { color: var(--danger); border-color: var(--danger); }
-.file-btn { cursor: pointer; }
-.file-btn input, .form-field input[type="file"] { display: none; }
 .form-actions { margin-top: 18px; }
 .form-actions .btn { align-self: flex-start; }
 

@@ -168,5 +168,4 @@ export class StudyManager {
   }
 }
 
-export { StudyManager as StudyManagerModule };
 export { todayISO };

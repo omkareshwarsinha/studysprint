@@ -232,5 +232,4 @@ export class StorageManager {
   }
 }
 
-export const Storage = StorageManager;
 export { validateBackup };

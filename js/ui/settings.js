@@ -1,14 +1,14 @@
 import { SCHEMA_VERSION } from '../config.js';
 import { emptyState, h, icon, sectionHeader } from './components.js';
 
-export function renderSettings({ theme = 'dark', sessionCount = 0, onThemeChange = () => {}, onExport = () => {}, onImportFile = async () => {}, onClear = () => {}, storageError = '' } = {}) {
+export function renderSettings({ theme = 'dark', sessionCount = 0, onThemeChange = () => {}, onExport = () => {}, onImportFile = async () => {}, onLoadDemo = () => {}, onClear = () => {}, storageError = '' } = {}) {
   const themeSelect = h('select', { id: 'theme-select', name: 'theme', value: theme === 'light' ? 'light' : 'dark', onChange: (event) => onThemeChange(event.target.value) }, [
     h('option', { value: 'dark', text: 'Dark hybrid glass' }),
     h('option', { value: 'light', text: 'Light accessible' }),
   ]);
   themeSelect.value = theme === 'light' ? 'light' : 'dark';
 
-  const importInput = h('input', { id: 'import-json', type: 'file', accept: '.json,application/json', 'aria-label': 'Import StudySprint JSON backup' });
+  const importInput = h('input', { id: 'import-json', type: 'file', accept: '.json,application/json', hidden: true });
   importInput.addEventListener('change', async () => {
     const file = importInput.files?.[0];
     if (!file) return;
@@ -37,7 +37,8 @@ export function renderSettings({ theme = 'dark', sessionCount = 0, onThemeChange
       h('p', { className: 'muted', text: 'Backups contain only schemaVersion, saved sessions, weeklyTargetMinutes, and theme. Import validates structure, real dates, positive minutes, confidence 1–5, unique IDs, and required fields before replacing current data.' }),
       h('div', { className: 'form-actions' }, [
         h('button', { className: 'btn btn-primary', type: 'button', onClick: onExport }, [icon('download'), 'Export JSON']),
-        h('label', { className: 'btn btn-ghost file-btn', htmlFor: 'import-json' }, [icon('upload'), 'Import JSON']),
+        h('button', { className: 'btn btn-ghost', type: 'button', onClick: () => importInput.click() }, [icon('upload'), 'Import JSON']),
+        h('button', { className: 'btn btn-ghost', type: 'button', onClick: onLoadDemo }, [icon('spark'), 'Load demo data']),
         importInput,
       ]),
     ]),

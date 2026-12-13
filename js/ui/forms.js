@@ -53,6 +53,7 @@ export function renderSessionForm({
 
   const customSubjectField = fieldShell(formId, 'customSubject', 'Custom subject', customSubject, 'Enter a subject not listed above.');
   customSubjectField.hidden = true;
+  customSubject.required = false;
 
   const knownSubjects = uniqueSorted([...COMMON_SUBJECTS, ...subjects, source.subject || '']);
   const blankOption = h('option', { value: '', text: 'Choose a subject' });
@@ -79,9 +80,12 @@ export function renderSessionForm({
 
   const minutesInput = h('input', { type: 'number', min: '1', step: 'any', inputmode: 'decimal', placeholder: 'e.g. 45', value: source.minutes ?? '' });
   const confidenceSelect = h('select', {});
+  const confidenceBlank = h('option', { value: '', text: 'Choose confidence (1–5)' });
+  confidenceBlank.selected = !source.confidence;
+  confidenceSelect.appendChild(confidenceBlank);
   for (let value = 1; value <= 5; value += 1) {
     const option = h('option', { value: String(value), text: CONFIDENCE_LABELS[value] });
-    if (Number(source.confidence ?? 3) === value) option.selected = true;
+    if (Number(source.confidence) === value) option.selected = true;
     confidenceSelect.appendChild(option);
   }
   const topicInput = h('input', { type: 'text', maxlength: '240', autocomplete: 'off', placeholder: 'Optional topic', value: source.topic || '' });
@@ -98,7 +102,7 @@ export function renderSessionForm({
   const form = h('form', { className: 'session-form card', id: formId, noValidate: true, dataset: { form: 'session' } }, [
     h('div', { className: 'form-heading' }, [h('h2', { text: title }), h('p', { className: 'muted', text: description })]),
     h('div', { className: 'form-grid' }, [
-      fieldShell(formId, 'date', 'Date', dateInput),
+      fieldShell(formId, 'date', 'Date', dateInput, 'A future date is saved but not counted until that day.'),
       fieldShell(formId, 'subject', 'Subject', subjectSelect, 'Choose a subject or add your own.'),
       customSubjectField,
       fieldShell(formId, 'minutes', 'Minutes studied', minutesInput, 'Positive number of minutes.'),
@@ -163,11 +167,12 @@ export function renderSessionForm({
       subject: chosenSubject,
       topic: topicInput.value,
       minutes: minutesInput.value === '' ? '' : Number(minutesInput.value),
-      confidence: Number(confidenceSelect.value),
+      confidence: confidenceSelect.value === '' ? '' : Number(confidenceSelect.value),
     };
 
     const submitButton = form.querySelector('[type="submit"]');
     submitButton.disabled = true;
+    submitButton.setAttribute('aria-busy', 'true');
     try {
       const result = typeof onSubmit === 'function' ? await onSubmit(payload) : { ok: true };
       if (result && result.ok === false) showErrors(result.errors || {});
@@ -175,14 +180,11 @@ export function renderSessionForm({
       showErrors({ form: [error instanceof Error ? error.message : 'Unable to save session.'] });
     } finally {
       submitButton.disabled = false;
+      submitButton.removeAttribute('aria-busy');
     }
   });
 
   return form;
-}
-
-export function renderAddSession(options = {}) {
-  return renderSessionForm({ title: 'Add session', submitLabel: 'Save session', ...options });
 }
 
 export function renderEditSession(session, options = {}) {
@@ -221,6 +223,7 @@ export function renderWeeklyGoalForm({ weeklyTargetMinutes = 600, onSubmit, onCa
     const hoursValue = input.value === '' ? Number.NaN : Number(input.value);
     const submitButton = form.querySelector('[type="submit"]');
     submitButton.disabled = true;
+    submitButton.setAttribute('aria-busy', 'true');
     try {
       const result = typeof onSubmit === 'function' ? await onSubmit(hoursValue) : { ok: true };
       if (result && result.ok === false) {
@@ -239,6 +242,7 @@ export function renderWeeklyGoalForm({ weeklyTargetMinutes = 600, onSubmit, onCa
       input.setAttribute('aria-invalid', 'true');
     } finally {
       submitButton.disabled = false;
+      submitButton.removeAttribute('aria-busy');
     }
   });
   return form;

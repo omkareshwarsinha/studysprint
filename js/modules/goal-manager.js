@@ -58,5 +58,3 @@ export class GoalManager {
     return weeklyProgress(sessions, this.getWeeklyTargetMinutes(), anchorDate);
   }
 }
-
-export { GoalManager as GoalManagerModule };

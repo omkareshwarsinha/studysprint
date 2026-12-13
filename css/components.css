@@ -2,7 +2,7 @@
 .card::before { content: ""; display: none; }
 .card > h2 { margin-top: 0; }
 
-.stats-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
 .stat-card { display: flex; align-items: flex-start; gap: 14px; min-height: 124px; }
 .stat-icon { display: grid; place-items: center; width: 43px; height: 43px; flex: 0 0 43px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-raised); color: var(--accent); box-shadow: var(--shadow-clay); }
 .stat-copy { min-width: 0; }
@@ -14,6 +14,8 @@
 
 .dashboard-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(300px, 0.8fr); gap: 18px; }
 .analytics-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.analytics-group { display: grid; gap: 10px; }
+.group-label { margin: 0; color: var(--accent-2); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
 .chart-card { min-height: 320px; }
 .chart-wrap { min-width: 0; overflow: hidden; }
 .svg-chart { display: block; width: 100%; height: auto; min-height: 150px; color: var(--text); }

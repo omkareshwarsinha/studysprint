@@ -1,9 +1,10 @@
 import { APP_NAME, DEFAULT_THEME, MOBILE_ROUTES, ROUTES, STORAGE_KEY } from './config.js';
-import { todayISO } from './core/date-utils.js';
+import { formatMinutes, todayISO } from './core/date-utils.js';
 import { StorageManager } from './core/storage.js';
 import { GoalManager } from './modules/goal-manager.js';
 import { InsightEngine } from './modules/insights.js';
 import { StudyManager } from './modules/study-manager.js';
+import { createDemoSessions } from './modules/demo-data.js';
 import { FilterEngine } from './modules/filters.js';
 import { AnalyticsEngine } from './modules/analytics.js';
 import { ValidationEngine } from './core/validation.js';
@@ -81,6 +82,16 @@ function restoreRenderState(root, snapshot) {
   }
 }
 
+function focusMainHeading(root) {
+  const heading = root?.querySelector?.('h1, h2');
+  if (!heading) {
+    root?.focus?.({ preventScroll: false });
+    return;
+  }
+  heading.setAttribute('tabindex', '-1');
+  heading.focus();
+}
+
 function currentRoute() {
   const requested = globalThis.location?.hash?.replace(/^#/, '').trim().toLowerCase() || 'dashboard';
   return VALID_ROUTES.has(requested) ? requested : 'dashboard';
@@ -122,10 +133,14 @@ export class UIController {
   }
 
   render() {
+    const previousRoute = this.lastRoute ?? null;
     const snapshot = captureRenderState(this.root);
     try {
       this._render();
-      restoreRenderState(this.root, snapshot);
+      const route = currentRoute();
+      if (previousRoute === null || previousRoute === route) restoreRenderState(this.root, snapshot);
+      else focusMainHeading(this.root);
+      this.lastRoute = route;
     } catch (error) {
       this.renderError(error);
     }
@@ -201,6 +216,7 @@ export class UIController {
           onThemeChange: (theme) => { this.storage.setTheme(theme); this.applyTheme(); this.render(); },
           onExport: () => this.exportData(),
           onImportFile: (file) => this.importData(file),
+          onLoadDemo: () => this.loadDemoData(),
           onClear: () => this.clearData(),
         });
         break;
@@ -254,7 +270,7 @@ export class UIController {
 
   handleGoal(weeklyTargetHours) {
     const result = this.goalManager.setWeeklyTargetHours(weeklyTargetHours);
-    if (result.ok) showToast(`Weekly target saved: ${weeklyTargetHours} hours.`, 'success');
+    if (result.ok) showToast(`Weekly target saved: ${formatMinutes(result.weeklyTargetMinutes)}.`, 'success');
     return result;
   }
 
@@ -269,7 +285,8 @@ export class UIController {
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
-      URL.revokeObjectURL(url);
+      // Revoke after the browser has had a chance to start the download.
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
       showToast('Validated local backup exported.', 'success');
     } catch (error) {
       showToast(error instanceof Error ? error.message : 'Unable to export data.', 'error');
@@ -287,7 +304,7 @@ export class UIController {
         showToast('Import rejected: choose a .json backup.', 'error');
         return { ok: false, errors: ['Not a JSON file.'] };
       }
-      const confirmed = window.confirm('Replace all current local records with this backup? Existing records will be overwritten.');
+      const confirmed = window.confirm('Replace all current local records, weekly target, and theme with this backup? Existing data will be overwritten.');
       if (!confirmed) return { ok: false, cancelled: true };
       const text = await file.text();
       const result = this.storage.importJSON(text);
@@ -301,6 +318,27 @@ export class UIController {
       showToast(error instanceof Error ? error.message : 'Unable to import backup.', 'error');
       return { ok: false, errors: [error instanceof Error ? error.message : 'Unable to import backup.'] };
     }
+  }
+
+  loadDemoData() {
+    const current = this.storage.load();
+    const hasSessions = Array.isArray(current.sessions) && current.sessions.length > 0;
+    const confirmed = window.confirm(hasSessions
+      ? 'Replace all current study sessions with clearly fictional demo data? Export a backup first if you want to keep them. Weekly target and theme stay unchanged.'
+      : 'Load fictional demo study sessions? They are clearly labelled sample data, and you can clear them later.');
+    if (!confirmed) return { ok: false, cancelled: true };
+
+    const sessions = createDemoSessions({ anchorDate: this.today() });
+    const result = this.storage.save({ ...current, sessions });
+    if (result.ok) {
+      this.filters = { subject: '', from: '', to: '', query: '' };
+      this.editingId = null;
+      this.navigate('dashboard');
+      showToast('Fictional demo sessions loaded. Add, edit, or clear them like any record.', 'success');
+      return { ok: true, sessions };
+    }
+    showToast(result.error || 'Unable to load demo data.', 'error');
+    return { ok: false, errors: { storage: [result.error] } };
   }
 
   clearData() {
@@ -326,7 +364,7 @@ export class UIController {
 function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch((error) => {
+    navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' }).catch((error) => {
       // Offline enhancement must never prevent local-storage app functionality.
       console.warn('StudySprint service worker registration failed:', error instanceof Error ? error.message : error);
     });
@@ -335,6 +373,11 @@ function registerServiceWorker() {
 
 function bootstrap() {
   const storage = new StorageManager({ backend: safeLocalStorage(), key: STORAGE_KEY });
+  const storageBanner = document.getElementById('storage-banner');
+  if (storageBanner && !storage.persistent) {
+    storageBanner.hidden = false;
+    storageBanner.textContent = 'Browser storage is unavailable. StudySprint still works, but your records will be lost when this page closes. Export any important data.';
+  }
   let app;
   const studyManager = new StudyManager(storage, { onChange: () => app?.render() });
   const goalManager = new GoalManager(storage, { onChange: () => app?.render() });

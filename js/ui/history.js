@@ -49,12 +49,23 @@ export function renderHistory({
   const safeSessions = Array.isArray(sessions) ? sessions : [];
   const activeFilters = { ...createEmptyFilters(), ...(filters || {}) };
   const formId = 'history-filters';
-  const results = h('div', { id: 'history-results', className: 'history-results', 'aria-live': 'polite' });
+  const results = h('div', { id: 'history-results', className: 'history-results' });
+  // Announce only the result count, not the entire rebuilt table on every keystroke.
+  const resultStatus = h('p', { className: 'sr-only', role: 'status', 'aria-live': 'polite' });
 
   const subjectSelect = h('select', { id: `${formId}-subject`, name: 'subject', 'aria-label': 'Filter by subject' });
+  const availableSubjects = listSubjects(safeSessions);
+  const activeSubject = activeFilters.subject
+    ? availableSubjects.find((subject) => subject.toLocaleLowerCase() === activeFilters.subject.toLocaleLowerCase()) || ''
+    : '';
+  // Deleting the last session of a filtered subject must not leave an invisible filter applied.
+  if (activeSubject !== activeFilters.subject) {
+    activeFilters.subject = activeSubject;
+    filters.subject = activeSubject;
+  }
   subjectSelect.appendChild(h('option', { value: '', text: 'All subjects' }));
-  for (const subject of listSubjects(safeSessions)) subjectSelect.appendChild(h('option', { value: subject, text: subject }));
-  subjectSelect.value = activeFilters.subject || '';
+  for (const subject of availableSubjects) subjectSelect.appendChild(h('option', { value: subject, text: subject }));
+  subjectSelect.value = activeSubject;
 
   const queryInput = h('input', { id: `${formId}-query`, name: 'query', type: 'search', placeholder: 'Search subject, topic, date…', value: activeFilters.query || '', autocomplete: 'off', 'aria-label': 'Search study records' });
   const fromInput = h('input', { id: `${formId}-from`, name: 'from', type: 'date', value: activeFilters.from || '', 'aria-label': 'Filter start date' });
@@ -104,6 +115,7 @@ export function renderHistory({
       h('p', { className: 'muted', text: 'Newest first' }),
     ]);
     results.appendChild(count);
+    resultStatus.textContent = `${matching.length} of ${safeSessions.length} session${safeSessions.length === 1 ? '' : 's'} shown.`;
     if (!range.ok) {
       const errorList = h('div', { className: 'form-summary', role: 'alert' }, Object.values(range.errors).flat().map((message) => h('p', { text: message })));
       results.appendChild(errorList);
@@ -145,6 +157,7 @@ export function renderHistory({
     sectionHeader('Study history', 'All saved records, newest first. Edit or delete anything; every dependent view recalculates.', [h('button', { className: 'btn btn-primary', type: 'button', onClick: onAdd, text: 'Add session' })]),
     editPanel,
     filterPanel,
+    resultStatus,
     results,
   ]);
 }

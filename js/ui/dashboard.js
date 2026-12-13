@@ -1,5 +1,6 @@
-import { addDaysISO, formatHours, formatMinutes, formatDisplayDate, todayISO } from '../core/date-utils.js';
+import { addDaysISO, diffDaysISO, formatHours, formatMinutes, formatDisplayDate, todayISO } from '../core/date-utils.js';
 import {
+  completedSessions,
   confidenceBySubject,
   confidenceDistribution,
   dailyTotals,
@@ -11,7 +12,7 @@ import {
   weeklyTotals,
   activityByWeekday,
 } from '../modules/analytics.js';
-import { generateInsights, lastStudiedDate, daysSinceSubject, subjectInactivityAlert } from '../modules/insights.js';
+import { generateInsights, lastStudiedDate } from '../modules/insights.js';
 import { sortSessionsNewestFirst } from '../modules/study-manager.js';
 import { alertCard, confidenceBadge, emptyState, h, icon, progressBar, renderSvgBarChart, sectionHeader, statCard } from './components.js';
 import { renderWeeklyGoalForm } from './forms.js';
@@ -51,12 +52,12 @@ function renderWeakest(weakest) {
 
 export function renderDashboard({ sessions = [], weeklyTargetMinutes = 600, onAdd = () => {}, onNavigate = () => {}, anchorDate = todayISO() } = {}) {
   const safeSessions = Array.isArray(sessions) ? sessions : [];
-  const progress = weeklyProgress(safeSessions, weeklyTargetMinutes, anchorDate);
-  const subjectsLastWeek = subjectTotals(safeSessions, anchorDate, { scope: 'lastSevenDays' });
-  const weakest = weakestSubject(safeSessions, anchorDate);
+  // Calculate once and reuse: generateInsights already derives progress and the weakest subject.
   const insights = generateInsights(safeSessions, weeklyTargetMinutes, anchorDate);
+  const progress = insights.progress;
+  const weakest = insights.weakestSubject;
+  const subjectsLastWeek = subjectTotals(safeSessions, anchorDate, { scope: 'lastSevenDays' });
   const recent = sortSessionsNewestFirst(safeSessions).slice(0, 5);
-  const allTimeMinutes = totalMinutesAllCompleted(safeSessions, anchorDate);
   const recentSevenCount = sessionsInLastSevenDays(safeSessions, anchorDate).length;
 
   const subjectChart = renderSvgBarChart(subjectsLastWeek, { title: 'Study time per subject, last seven days', valueKey: 'minutes', labelKey: 'subject', formatValue: formatMinutes });
@@ -77,8 +78,6 @@ export function renderDashboard({ sessions = [], weeklyTargetMinutes = 600, onAd
       statCard({ label: 'Weekly target', value: formatMinutes(progress.targetMinutes), hint: `${formatHours(progress.targetMinutes)} hours per rolling week`, iconName: 'goals', accent: 'accent-purple' }),
       statCard({ label: 'Progress', value: `${progress.percentageDisplay}%`, hint: `${formatMinutes(progress.completedMinutes)} completed`, iconName: 'analytics', accent: 'accent-red' }),
       statCard({ label: 'Remaining', value: formatMinutes(progress.remainingMinutes), hint: progress.metTarget ? 'Target achieved · nothing left' : `${formatHours(progress.remainingMinutes)} hours short`, iconName: 'check', accent: 'accent-purple' }),
-      statCard({ label: 'Weakest subject', value: weakest ? weakest.subject : 'No data', hint: weakest ? `${weakest.minConfidence}/5 lowest recorded confidence` : 'Add confidence-rated sessions', iconName: 'insights' }),
-      statCard({ label: 'All-time study', value: formatMinutes(allTimeMinutes), hint: 'Completed, non-future records', iconName: 'history' }),
     ]),
 
     h('section', { className: 'card goal-overview' }, [
@@ -119,15 +118,28 @@ export function renderAnalytics({ sessions = [], anchorDate = todayISO() } = {})
   const weekday = activityByWeekday(safeSessions, anchorDate);
   const hasData = subjectsAll.length > 0;
   const weakest = weakestSubject(safeSessions, anchorDate);
+  const allTimeMinutes = totalMinutesAllCompleted(safeSessions, anchorDate);
+  const allTimeSessions = completedSessions(safeSessions, anchorDate).length;
+  const header = sectionHeader('Analytics', `Rolling last seven days · ${formatDisplayDate(addDaysISO(anchorDate, -6))} – ${formatDisplayDate(anchorDate)} · future-dated and invalid records excluded. All-time completed: ${formatMinutes(allTimeMinutes)} across ${allTimeSessions} session${allTimeSessions === 1 ? '' : 's'}.`);
+
+  if (!hasData) {
+    return h('section', { className: 'screen-section analytics-screen' }, [
+      header,
+      emptyState({ title: 'No analytics yet', message: 'Add study sessions to see subject distribution, trends, confidence, and activity patterns. Nothing is estimated.', iconName: 'analytics' }),
+    ]);
+  }
 
   return h('section', { className: 'screen-section analytics-screen' }, [
-    sectionHeader('Analytics', `Rolling last seven days · ${formatDisplayDate(addDaysISO(anchorDate, -6))} – ${formatDisplayDate(anchorDate)} · future-dated and invalid records excluded from completed statistics.`),
-    !hasData ? emptyState({ title: 'No analytics yet', message: 'Add study sessions to see subject distribution, trends, confidence, and activity patterns. Nothing is estimated.', iconName: 'analytics' }) : null,
-    h('div', { className: 'analytics-grid' }, [
+    header,
+    analyticsGroup('This week', [
       chartCard('Subject-wise study time', 'Last seven days', renderSvgBarChart(subjectsWeek, { title: 'Subject-wise study time, last seven days', valueKey: 'minutes', labelKey: 'subject', formatValue: formatMinutes })),
-      chartCard('Subject distribution', 'All completed recorded history', renderSvgBarChart(subjectsAll, { title: 'Subject-wise study distribution, all completed records', valueKey: 'minutes', labelKey: 'subject', formatValue: formatMinutes })),
       chartCard('Daily study trend', 'Last seven local calendar days', renderSvgBarChart(daily, { title: 'Daily study minutes, last seven days', valueKey: 'minutes', labelKey: 'shortLabel', formatValue: formatMinutes })),
+    ]),
+    analyticsGroup('Across your history', [
+      chartCard('Subject distribution', 'All completed recorded history', renderSvgBarChart(subjectsAll, { title: 'Subject-wise study distribution, all completed records', valueKey: 'minutes', labelKey: 'subject', formatValue: formatMinutes })),
       chartCard('Weekly study trends', 'Eight rolling seven-day periods', renderSvgBarChart(weekly, { title: 'Weekly study trends, rolling seven-day periods', valueKey: 'minutes', labelKey: 'label', formatValue: formatMinutes, width: 900, rowHeight: 38 })),
+    ]),
+    analyticsGroup('Confidence & habits', [
       chartCard('Confidence analysis', 'Recorded ratings distribution, 1–5', renderSvgBarChart(confidenceCounts, { title: 'Confidence rating distribution', valueKey: 'count', labelKey: 'label', formatValue: (value) => `${value} session${value === 1 ? '' : 's'}` })),
       chartCard('Study activity patterns', 'Minutes by local weekday', renderSvgBarChart(weekday, { title: 'Study minutes by weekday', valueKey: 'minutes', labelKey: 'weekday', formatValue: formatMinutes })),
     ]),
@@ -140,6 +152,13 @@ export function renderAnalytics({ sessions = [], anchorDate = todayISO() } = {})
       sectionHeader('Subject totals', 'Last seven days'),
       subjectsWeek.length ? renderSubjectTable(subjectsWeek) : h('p', { className: 'muted', text: 'No subjects in this seven-day window.' }),
     ]),
+  ]);
+}
+
+function analyticsGroup(label, charts) {
+  return h('section', { className: 'analytics-group', 'aria-label': label }, [
+    h('p', { className: 'group-label', text: label }),
+    h('div', { className: 'analytics-grid' }, charts),
   ]);
 }
 
@@ -176,22 +195,19 @@ export function renderGoals({ sessions = [], weeklyTargetMinutes = 600, onSetTar
         h('div', { className: 'progress-meta' }, [h('span', { text: `${formatMinutes(progress.completedMinutes)} / ${formatMinutes(progress.targetMinutes)}` }), h('span', { text: `${progress.percentageDisplay}%` })]),
         h('p', { className: 'muted', text: `${formatDisplayDate(progress.windowStart)} – ${formatDisplayDate(progress.windowEnd)} · percentage = completed minutes ÷ weekly target minutes × 100; remaining never goes below zero.` }),
       ]),
-      renderWeeklyGoalFormImported(weeklyTargetMinutes, onSetTarget),
+      renderWeeklyGoalForm({ weeklyTargetMinutes, onSubmit: onSetTarget }),
     ]),
     progress.completedMinutes === 0 ? emptyState({ title: 'No completed study time in this window', message: 'Add a non-future study session. Future-dated sessions remain in history but are not counted as completed study time.', iconName: 'calendar', actionLabel: 'Add session', onAction: onAdd }) : null,
   ]);
-}
-
-function renderWeeklyGoalFormImported(weeklyTargetMinutes, onSetTarget) {
-  return renderWeeklyGoalForm({ weeklyTargetMinutes, onSubmit: onSetTarget });
 }
 
 export function renderInsights({ sessions = [], weeklyTargetMinutes = 600, anchorDate = todayISO(), onAdd = () => {}, onNavigate = () => {} } = {}) {
   const safeSessions = Array.isArray(sessions) ? sessions : [];
   const insights = generateInsights(safeSessions, weeklyTargetMinutes, anchorDate);
   const scienceLast = lastStudiedDate(safeSessions, 'Science', anchorDate);
-  const scienceDays = daysSinceSubject(safeSessions, 'Science', anchorDate);
-  const scienceAlert = subjectInactivityAlert(safeSessions, 'Science', anchorDate, 3);
+  // Reuse the already-calculated inactivity list instead of rescanning every session.
+  const scienceAlert = insights.inactivity.find((alert) => alert.subject.toLocaleLowerCase() === 'science') || null;
+  const scienceDays = scienceLast ? diffDaysISO(scienceLast, anchorDate) : null;
   const scienceCompleted = scienceLast !== null;
 
   return h('section', { className: 'screen-section insights-screen' }, [
@@ -199,7 +215,7 @@ export function renderInsights({ sessions = [], weeklyTargetMinutes = 600, ancho
     h('div', { className: 'dashboard-grid' }, [
       h('section', { className: 'card' }, [
         h('h2', { text: 'Subject inactivity alerts' }),
-        insights.inactivity.length ? h('div', { className: 'alerts-grid' }, insights.inactivity.map(alertCard)) : emptyState({ title: 'No inactive recorded subjects', message: `No recorded subject has been inactive for ${3} days. Subjects without records are not claimed to be inactive.`, iconName: 'check' }),
+        insights.inactivity.length ? h('div', { className: 'alerts-grid' }, insights.inactivity.map(alertCard)) : emptyState({ title: 'No inactive recorded subjects', message: 'No recorded subject has been inactive for 3 days. Subjects without records are not claimed to be inactive.', iconName: 'check' }),
       ]),
       h('section', { className: 'card' }, [
         h('h2', { text: 'Science revision check' }),
