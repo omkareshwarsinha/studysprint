@@ -18,7 +18,7 @@ function loadServiceWorker({ fetchImpl, cached = null } = {}) {
   const caches = {
     open: async () => cache,
     match: async () => cached,
-    keys: async () => ['studysprint-shell-v1','studysprint-shell-v2','studysprint-shell-v3','studysprint-other','unrelated'],
+    keys: async () => ['studysprint-shell-v1','studysprint-shell-v2','studysprint-shell-v3','studysprint-shell-v4','studysprint-other','unrelated'],
     delete: async (key) => { deleted.push(key); return true; },
   };
   const self = {
@@ -73,7 +73,7 @@ test('SERVICE WORKER REGRESSION C1: non-GET, external, and failure-without-cache
 });
 
 test('SERVICE WORKER REGRESSION C1: release cache name changed; old studysprint caches cleaned on activate', async () => {
-  assert.ok(source.includes("CACHE_NAME = 'studysprint-shell-v3'"));
+  assert.ok(source.includes("CACHE_NAME = 'studysprint-shell-v4'"));
   assert.ok(!source.includes('CACHE_NAME = \'studysprint-shell-v1\''));
   const harness=loadServiceWorker();
   let activation;
@@ -81,7 +81,8 @@ test('SERVICE WORKER REGRESSION C1: release cache name changed; old studysprint 
   await activation;
   assert.ok(harness.deleted.includes('studysprint-shell-v1'));
   assert.ok(harness.deleted.includes('studysprint-shell-v2'));
+  assert.ok(harness.deleted.includes('studysprint-shell-v3'));
   assert.ok(harness.deleted.includes('studysprint-other'));
-  assert.ok(!harness.deleted.includes('studysprint-shell-v3'));
+  assert.ok(!harness.deleted.includes('studysprint-shell-v4'));
   assert.ok(!harness.deleted.includes('unrelated'));
 });
