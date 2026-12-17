@@ -149,6 +149,29 @@ test('IMPROVEMENT: Settings demo action loads data only after confirmation and n
   dom.window.close();
 });
 
+test('ANDROID BRIDGE: JSON export uses the native bridge when the APK provides it', async () => {
+  const dom = useDom('<!doctype html><body><main id="root"></main></body>', 'http://localhost/#settings');
+  const { UIController } = await import('../js/app.js');
+  const { StorageManager } = await import('../js/core/storage.js');
+  const { StudyManager } = await import('../js/modules/study-manager.js');
+  const { GoalManager } = await import('../js/modules/goal-manager.js');
+
+  const backend = { data: null, getItem() { return this.data; }, setItem(key, value) { this.data = value; }, removeItem() { this.data = null; } };
+  const storage = new StorageManager({ backend, key: 'android-bridge-test' });
+  const app = new UIController({ storage, studyManager: new StudyManager(storage), goalManager: new GoalManager(storage), root: dom.window.document.getElementById('root') });
+  let captured = null;
+  globalThis.StudySprintAndroid = { exportBackup(json, filename) { captured = { json, filename }; } };
+  try {
+    app.exportData();
+  } finally {
+    delete globalThis.StudySprintAndroid;
+  }
+  assert.ok(captured);
+  assert.equal(JSON.parse(captured.json).schemaVersion, 1);
+  assert.match(captured.filename, /^studysprint-backup-\d{4}-\d{2}-\d{2}\.json$/);
+  dom.window.close();
+});
+
 test('IMPROVEMENT: route changes move focus to the new view heading; same-route renders keep field focus', async () => {
   const dom = useDom('<!doctype html><body><main id="root"></main></body>', 'http://localhost/#dashboard');
   const { UIController } = await import('../js/app.js');

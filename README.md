@@ -339,7 +339,7 @@ GitHub authorization, GitHub Pages enablement, public-repository creation, push,
 
 ## Testing performed in this build environment
 
-Actual automated tests run locally with Node's built-in test runner + JSDOM (development-only). The current suite contains **88 tests**; re-run `npm test` for the exact result. Coverage includes:
+Actual automated tests run locally with Node's built-in test runner + JSDOM (development-only). The current suite contains **89 tests**; re-run `npm test` for the exact result. Coverage includes:
 
 1. valid add + normalization; optional topic; generated unique ids; createdAt/updatedAt.
 2. reject blank subject; blank required fields; impossible/malformed dates; negative; zero; invalid; non-finite; confidence outside 1–5; confidence non-integer; invalid persisted data.
@@ -363,6 +363,7 @@ Actual automated tests run locally with Node's built-in test runner + JSDOM (dev
 20. strict persisted schema/type/timestamp/goal validation; numeric overflow rejection; future-only Science rendering; singular alert grammar.
 21. fictional demo data (relative valid dates, seven-day window, real inactivity + target alerts) and confirmed demo loading in Settings.
 22. subject-filter reset after its last record is deleted; single empty state on empty Analytics; explicit confidence selection; route focus; chart text alternatives.
+23. Android WebView bridge: native JSON backup export without the browser blob path.
 
 ### Real-browser checks not performed here
 

@@ -277,11 +277,17 @@ export class UIController {
   exportData() {
     try {
       const json = this.storage.exportJSON();
+      const filename = `studysprint-backup-${todayISO()}.json`;
+      const androidBridge = globalThis.StudySprintAndroid;
+      if (androidBridge && typeof androidBridge.exportBackup === 'function') {
+        androidBridge.exportBackup(json, filename);
+        return; // The native shell reports the saved location.
+      }
       const blob = new Blob([json], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = url;
-      anchor.download = `studysprint-backup-${todayISO()}.json`;
+      anchor.download = filename;
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
@@ -362,7 +368,8 @@ export class UIController {
 }
 
 function registerServiceWorker() {
-  if (!('serviceWorker' in navigator)) return;
+  // The APK already ships every asset locally; a service worker adds no offline value there.
+  if (!('serviceWorker' in navigator) || globalThis.StudySprintAndroid) return;
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' }).catch((error) => {
       // Offline enhancement must never prevent local-storage app functionality.
@@ -384,6 +391,17 @@ function bootstrap() {
   app = new UIController({ storage, studyManager, goalManager, root: document.getElementById('main') });
   app.applyTheme();
   app.render();
+
+  if (globalThis.StudySprintAndroid) {
+    // Native wrapper hooks: dismiss the splash once the first view is ready.
+    try { globalThis.StudySprintAndroid.onAppReady?.(); } catch { /* bridge unavailable */ }
+    window.addEventListener('error', (event) => {
+      try { globalThis.StudySprintAndroid.onAppError?.(event.message || 'Unknown error'); } catch { /* bridge unavailable */ }
+    });
+    window.addEventListener('unhandledrejection', (event) => {
+      try { globalThis.StudySprintAndroid.onAppError?.(String(event.reason || 'Unknown error')); } catch { /* bridge unavailable */ }
+    });
+  }
 
   window.addEventListener('hashchange', () => app.render());
   window.addEventListener('storage', (event) => { if (event.key === STORAGE_KEY) app.render(); });
