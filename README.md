@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/icons/icon-512.png" alt="StudySprint app icon" width="140"></p>
+
 # StudySprint
 
 **StudySprint — Smart Study Planner**  
