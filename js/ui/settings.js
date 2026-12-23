@@ -23,7 +23,7 @@ export function renderSettings({ theme = 'dark', sessionCount = 0, onThemeChange
       h('section', { className: 'card' }, [
         h('h2', { text: 'Appearance' }),
         h('div', { className: 'form-field' }, [h('label', { className: 'form-label', htmlFor: 'theme-select', text: 'Theme' }), themeSelect]),
-        h('p', { className: 'muted', text: 'Dark is the competition-ready hybrid-glass default. Light preserves readable contrast. Solid surfaces are used when blur is unsupported.' }),
+        h('p', { className: 'muted', text: 'Dark is the default. Light keeps the same contrast. If blur is unsupported, panels use a solid colour instead.' }),
       ]),
       h('section', { className: 'card' }, [
         h('h2', { text: 'Local data' }),

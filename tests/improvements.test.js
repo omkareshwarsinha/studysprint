@@ -167,7 +167,7 @@ test('ANDROID BRIDGE: JSON export uses the native bridge when the APK provides i
     delete globalThis.StudySprintAndroid;
   }
   assert.ok(captured);
-  assert.equal(JSON.parse(captured.json).schemaVersion, 1);
+  assert.equal(JSON.parse(captured.json).schemaVersion, 2);
   assert.match(captured.filename, /^studysprint-backup-\d{4}-\d{2}-\d{2}\.json$/);
   dom.window.close();
 });

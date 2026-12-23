@@ -20,7 +20,7 @@
     { "src": "./assets/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ],
   "shortcuts": [
-    { "name": "Add session", "short_name": "Add", "url": "./#add", "description": "Log a study session" },
-    { "name": "Smart insights", "short_name": "Insights", "url": "./#insights", "description": "Review dynamic revision reminders" }
+    { "name": "Log study", "short_name": "Log", "url": "./#add", "description": "Log a study session" },
+    { "name": "Review topics", "short_name": "Review", "url": "./#review", "description": "Recall due topics and reschedule them" }
   ]
 }

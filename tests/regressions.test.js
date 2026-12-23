@@ -111,11 +111,11 @@ test('REGRESSION C3: mobile navigation includes More → Settings → About whil
   const nav = dom.window.document.getElementById('nav');
   renderNavigation(nav, 'dashboard', () => {}, { mobileOnly: MOBILE_ROUTES });
   const links = [...nav.querySelectorAll('a')];
-  assert.equal(links.length, 7);
-  for (const route of ['dashboard','add','history','analytics','goals','insights']) assert.ok(links.some((link) => link.getAttribute('href') === `#${route}`));
+  assert.equal(links.length, 5);
+  for (const route of ['dashboard','add','review','analytics','more']) assert.ok(links.some((link) => link.getAttribute('href') === `#${route}`));
   const more = links.find((link) => link.textContent.includes('More'));
   assert.ok(more);
-  assert.equal(more.getAttribute('href'), '#settings');
+  assert.equal(more.getAttribute('href'), '#more');
   const settings = renderSettings();
   assert.ok(settings.querySelector('a[href="#about"]'));
 });
@@ -153,7 +153,7 @@ test('REGRESSION C7a: singleton arrays, booleans, objects, unexpected strings, a
 test('REGRESSION C7c + C7b: local schema version + malformed timestamps cannot be silently converted; valid timestamps remain intact', () => {
   function storageFor(raw) { const backend={getItem:()=>JSON.stringify(raw),setItem(){},removeItem(){}}; return new StorageManager({backend,key:'x'}); }
   const raw = { schemaVersion:1, sessions:[{ id:'x', date:'2026-12-10', subject:'Science', topic:'', minutes:45, confidence:3, createdAt:0, updatedAt:0 }], goals:{weeklyTargetMinutes:600}, preferences:{theme:'dark'} };
-  for (const schemaVersion of [0,2,999,'1',null,undefined,{},[]]) assert.equal(storageFor({...raw,schemaVersion}).load().sessions.length,0);
+  for (const schemaVersion of [0,3,999,'1',null,undefined,{},[]]) assert.equal(storageFor({...raw,schemaVersion}).load().sessions.length,0);
   assert.equal(storageFor({...raw,schemaVersion:1}).load().sessions[0].createdAt,0);
 
   // Local malformed timestamps recover safely; strict backup rejects them when present.

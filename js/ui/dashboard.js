@@ -13,6 +13,7 @@ import {
   activityByWeekday,
 } from '../modules/analytics.js';
 import { generateInsights, lastStudiedDate } from '../modules/insights.js';
+import { buildDueQueue, estimateReviewMinutes } from '../modules/review-scheduler.js';
 import { sortSessionsNewestFirst } from '../modules/study-manager.js';
 import { alertCard, confidenceBadge, emptyState, h, icon, progressBar, renderSvgBarChart, sectionHeader, statCard } from './components.js';
 import { renderWeeklyGoalForm } from './forms.js';
@@ -22,6 +23,10 @@ function greeting() {
   if (hour < 12) return 'Good morning';
   if (hour < 18) return 'Good afternoon';
   return 'Good evening';
+}
+
+function metric(value, label) {
+  return h('div', { className: 'today-metric' }, [h('strong', { text: String(value) }), h('small', { text: label })]);
 }
 
 function chartCard(title, subtitle, chart, className = '') {
@@ -50,8 +55,12 @@ function renderWeakest(weakest) {
   ]);
 }
 
-export function renderDashboard({ sessions = [], weeklyTargetMinutes = 600, onAdd = () => {}, onNavigate = () => {}, anchorDate = todayISO() } = {}) {
+export function renderDashboard({ sessions = [], topics = [], weakestTopic = null, weeklyTargetMinutes = 600, onAdd = () => {}, onNavigate = () => {}, anchorDate = todayISO() } = {}) {
   const safeSessions = Array.isArray(sessions) ? sessions : [];
+  const safeTopics = Array.isArray(topics) ? topics : [];
+  const dueQueue = buildDueQueue(safeTopics, anchorDate);
+  const dueCount = dueQueue.length;
+  const nextDue = dueQueue[0] || null;
   // Calculate once and reuse: generateInsights already derives progress and the weakest subject.
   const insights = generateInsights(safeSessions, weeklyTargetMinutes, anchorDate);
   const progress = insights.progress;
@@ -73,6 +82,26 @@ export function renderDashboard({ sessions = [], weeklyTargetMinutes = 600, onAd
       quickAdd,
     ]),
 
+    h('section', { className: 'today-hero card' }, [
+      h('div', { className: 'today-hero-main' }, [
+        h('div', { className: 'today-hero-top' }, [
+          h('span', { className: 'today-badge' }, [icon('review'), h('span', { text: dueCount ? `${dueCount} due` : 'Queue clear' })]),
+          h('span', { className: 'muted', text: dueCount ? `about ${estimateReviewMinutes(dueCount)} min` : 'No reviews due' }),
+        ]),
+        h('h2', { text: dueCount ? 'Your next sprint is ready.' : 'Nothing due. Keep the loop going.' }),
+        h('p', { className: 'muted', text: dueCount ? `Next: ${nextDue.topic.title} · ${nextDue.reasons[0]}` : 'Add a topic or log a session with a recall check to schedule the next one.' }),
+        h('div', { className: 'hero-actions' }, [
+          h('button', { className: 'btn btn-primary', type: 'button', onClick: () => onNavigate(dueCount ? 'review' : 'topics'), text: dueCount ? 'Start review' : 'Add topic' }),
+          h('button', { className: 'btn btn-ghost', type: 'button', onClick: () => onNavigate('plan'), text: 'Exam plan' }),
+        ]),
+      ]),
+      h('div', { className: 'today-hero-side' }, [
+        metric(dueCount, 'due now'),
+        metric(dueQueue.filter((item) => item.overdueDays > 0).length, 'overdue'),
+        metric(safeTopics.filter((topic) => !topic.lastReviewedAt).length, 'never reviewed'),
+      ]),
+    ]),
+
     h('div', { className: 'stats-grid' }, [
       statCard({ label: 'Study time · last 7 days', value: formatMinutes(progress.completedMinutes), hint: `${formatHours(progress.completedMinutes)} hours · ${recentSevenCount} session${recentSevenCount === 1 ? '' : 's'}`, iconName: 'calendar', accent: 'accent-red' }),
       statCard({ label: 'Weekly target', value: formatMinutes(progress.targetMinutes), hint: `${formatHours(progress.targetMinutes)} hours per rolling week`, iconName: 'goals', accent: 'accent-purple' }),
@@ -89,6 +118,12 @@ export function renderDashboard({ sessions = [], weeklyTargetMinutes = 600, onAd
     h('div', { className: 'dashboard-grid' }, [
       chartCard('Study time per subject', 'Last seven days · actual saved minutes', subjectChart, 'subject-chart-card'),
       h('section', { className: 'card weakest-card' }, [sectionHeader('Weakest subject', 'Lowest recorded confidence · transparent tie handling'), renderWeakest(weakest)]),
+      weakestTopic ? h('section', { className: 'card at-risk-card' }, [
+        sectionHeader('At-risk topic', `Risk ${weakestTopic.score} · overdue, lapses, recall and time since review`),
+        h('div', { className: 'weakest-subject' }, [h('strong', { text: weakestTopic.topic.title }), h('span', { className: 'pill pill-accent', text: weakestTopic.topic.subject })]),
+        h('div', { className: 'review-reasons' }, weakestTopic.reasons.map((reason) => h('span', { className: 'pill', text: reason }))),
+        h('button', { className: 'btn btn-primary', type: 'button', onClick: () => onNavigate('review'), text: 'Review now' }),
+      ]) : null,
     ]),
 
     h('section', { className: 'card alerts-card' }, [
@@ -107,7 +142,7 @@ export function renderDashboard({ sessions = [], weeklyTargetMinutes = 600, onAd
   ]);
 }
 
-export function renderAnalytics({ sessions = [], anchorDate = todayISO() } = {}) {
+export function renderAnalytics({ sessions = [], calibration = null, topicStats = null, anchorDate = todayISO() } = {}) {
   const safeSessions = Array.isArray(sessions) ? sessions : [];
   const subjectsWeek = subjectTotals(safeSessions, anchorDate, { scope: 'lastSevenDays' });
   const subjectsAll = subjectTotals(safeSessions, anchorDate, { scope: 'all' });
@@ -148,10 +183,33 @@ export function renderAnalytics({ sessions = [], anchorDate = todayISO() } = {})
       confidence.length ? renderConfidenceTable(confidence) : emptyState({ title: 'No confidence records', message: 'Confidence analysis needs at least one saved session.' }),
       weakest ? h('p', { className: 'muted confidence-note', text: weakest.confidenceBasis }) : null,
     ]),
+    h('section', { className: 'card calibration-card' }, [
+      sectionHeader('Confidence calibration', 'Predicted confidence before recall vs actual recall score'),
+      calibration && calibration.count
+        ? h('div', {}, [
+          h('div', { className: 'calibration-grid' }, [
+            calibrationMetric('Predicted', `${calibration.predictedAverage}/5`),
+            calibrationMetric('Actual recall', `${calibration.actualAverage}/5`),
+            calibrationMetric('Gap', `${calibration.gap > 0 ? '+' : ''}${calibration.gap}`),
+          ]),
+          h('p', { className: 'muted', text: calibration.gap > 0 ? 'You tend to feel more confident than your recall suggests. Try a harder self-test before marking a topic learned.' : calibration.gap < 0 ? 'Your recall is beating your prediction. You may be underestimating yourself.' : 'Your predictions are well calibrated so far.' }),
+          h('p', { className: 'field-hint muted', text: `Based on ${calibration.count} review${calibration.count === 1 ? '' : 's'} with a confidence prediction. Actual recall maps Again=1, Hard=2, Good=4, Easy=5.` }),
+        ])
+        : emptyState({ title: 'No calibration data yet', message: 'Predict your confidence before revealing a review, then rate your recall. The gap appears here.', iconName: 'analytics' }),
+      topicStats ? h('p', { className: 'muted', text: `${topicStats.totalReviews || 0} review${topicStats.totalReviews === 1 ? '' : 's'} recorded across ${topicStats.totalTopics || 0} topic${topicStats.totalTopics === 1 ? '' : 's'}.` }) : null,
+    ]),
+
     h('section', { className: 'card subject-data' }, [
       sectionHeader('Subject totals', 'Last seven days'),
       subjectsWeek.length ? renderSubjectTable(subjectsWeek) : h('p', { className: 'muted', text: 'No subjects in this seven-day window.' }),
     ]),
+  ]);
+}
+
+function calibrationMetric(label, value) {
+  return h('div', { className: 'calibration-metric' }, [
+    h('span', { className: 'stat-label', text: label }),
+    h('strong', { text: value }),
   ]);
 }
 

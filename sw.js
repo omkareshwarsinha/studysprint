@@ -1,4 +1,4 @@
-const CACHE_NAME = 'studysprint-shell-v4';
+const CACHE_NAME = 'studysprint-shell-v5';
 const APP_SHELL = [
   './',
   './index.html',
@@ -17,13 +17,19 @@ const APP_SHELL = [
   './js/modules/filters.js',
   './js/modules/goal-manager.js',
   './js/modules/insights.js',
+  './js/modules/review-scheduler.js',
   './js/modules/study-manager.js',
+  './js/modules/topic-manager.js',
   './js/ui/components.js',
   './js/ui/dashboard.js',
   './js/ui/forms.js',
   './js/ui/history.js',
+  './js/ui/more.js',
   './js/ui/navigation.js',
+  './js/ui/plan.js',
+  './js/ui/review.js',
   './js/ui/settings.js',
+  './js/ui/topics.js',
   './assets/icons/icon.svg',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',

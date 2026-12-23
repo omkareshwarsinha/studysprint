@@ -16,7 +16,7 @@ function persistedSession(overrides = {}) {
 
 test('versioned schema defaults; save/load round trip; no calculated totals; cloned output', () => {
   const { storage } = setup();
-  assert.deepEqual(createDefaultState(), { schemaVersion: 1, sessions: [], goals: { weeklyTargetMinutes: 600 }, preferences: { theme: 'dark' } });
+  assert.deepEqual(createDefaultState(), { schemaVersion: 2, sessions: [], topics: [], reviews: [], goals: { weeklyTargetMinutes: 600, examDate: null }, preferences: { theme: 'dark' } });
   const state = { schemaVersion: 1, sessions: [persistedSession()], goals: { weeklyTargetMinutes: 900 }, preferences: { theme: 'light' } };
   const saved = storage.save(state);
   assert.equal(saved.ok, true);
@@ -99,7 +99,7 @@ test('safe JSON export/import round trip; import rejects malformed JSON, invalid
   assert.equal(restored.goals.weeklyTargetMinutes, 1200);
 
   const invalidBackups = [
-    '', 'not json', 'null', '[]', '{}', JSON.stringify({ ...restored, schemaVersion: 2 }),
+    '', 'not json', 'null', '[]', '{}', JSON.stringify({ ...restored, schemaVersion: 3 }),
     JSON.stringify({ ...restored, sessions: [{ ...restored.sessions[0], minutes: -1 }] }),
     JSON.stringify({ ...restored, sessions: [{ ...restored.sessions[0], date: '2026-02-30' }] }),
     JSON.stringify({ ...restored, sessions: [restored.sessions[0], restored.sessions[0]] }),
@@ -108,6 +108,53 @@ test('safe JSON export/import round trip; import rejects malformed JSON, invalid
     JSON.stringify({ ...restored, preferences: { theme: 'javascript' } }),
   ];
   for (const invalid of invalidBackups) assert.equal(storage.importJSON(invalid).ok, false, invalid.slice(0, 100));
+});
+
+test('schema v1 state and backup migrate to v2 without losing sessions, goals or preferences', () => {
+  const v1 = {
+    schemaVersion: 1,
+    sessions: [persistedSession()],
+    goals: { weeklyTargetMinutes: 900 },
+    preferences: { theme: 'light' },
+  };
+  const { storage } = setup(JSON.stringify(v1));
+  const loaded = storage.load();
+  assert.equal(loaded.schemaVersion, 2);
+  assert.equal(loaded.sessions.length, 1);
+  assert.equal(loaded.sessions[0].id, 'session_001');
+  assert.equal(loaded.goals.weeklyTargetMinutes, 900);
+  assert.equal(loaded.goals.examDate, null);
+  assert.deepEqual(loaded.topics, []);
+  assert.deepEqual(loaded.reviews, []);
+  assert.equal(loaded.preferences.theme, 'light');
+
+  const checked = validateBackup(JSON.stringify(v1));
+  assert.equal(checked.ok, true);
+  assert.equal(checked.state.schemaVersion, 2);
+  assert.equal(checked.state.sessions.length, 1);
+});
+
+test('v2 topics and reviews survive a validated backup round trip', () => {
+  const topic = {
+    id: 'topic_1', subject: 'Science', title: 'Heredity', note: 'Genes',
+    createdAt: 1, updatedAt: 2, nextReviewAt: '2026-12-19', intervalDays: 3,
+    ease: 2.3, stage: 1, lapses: 0, lastReviewedAt: '2026-12-16', lastRating: 'good', reviewCount: 1,
+  };
+  const review = { id: 'review_1', topicId: 'topic_1', date: '2026-12-16', rating: 'good', predictedConfidence: 4, createdAt: 3 };
+  const backup = {
+    schemaVersion: 2,
+    sessions: [persistedSession()],
+    topics: [topic],
+    reviews: [review],
+    goals: { weeklyTargetMinutes: 600, examDate: '2026-12-31' },
+    preferences: { theme: 'dark' },
+  };
+  const checked = validateBackup(JSON.stringify(backup));
+  assert.equal(checked.ok, true);
+  assert.equal(checked.state.topics.length, 1);
+  assert.equal(checked.state.reviews.length, 1);
+  assert.equal(checked.state.goals.examDate, '2026-12-31');
+  assert.equal(validateBackup(JSON.stringify({ ...backup, reviews: [{ ...review, topicId: 'missing' }] })).ok, false);
 });
 
 test('validateBackup checks required structure without evaluating strings; confidence/date/minutes boundaries checked', () => {

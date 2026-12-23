@@ -4,7 +4,8 @@ import { StorageManager } from './core/storage.js';
 import { GoalManager } from './modules/goal-manager.js';
 import { InsightEngine } from './modules/insights.js';
 import { StudyManager } from './modules/study-manager.js';
-import { createDemoSessions } from './modules/demo-data.js';
+import { TopicManager } from './modules/topic-manager.js';
+import { createDemoState } from './modules/demo-data.js';
 import { FilterEngine } from './modules/filters.js';
 import { AnalyticsEngine } from './modules/analytics.js';
 import { ValidationEngine } from './core/validation.js';
@@ -12,8 +13,12 @@ import { clear, h } from './ui/components.js';
 import { renderAnalytics, renderDashboard, renderGoals, renderInsights } from './ui/dashboard.js';
 import { renderSessionForm } from './ui/forms.js';
 import { renderHistory } from './ui/history.js';
+import { renderMore } from './ui/more.js';
 import { renderNavigation, routeName } from './ui/navigation.js';
+import { renderPlan } from './ui/plan.js';
+import { renderReview } from './ui/review.js';
 import { renderAbout, renderSettings } from './ui/settings.js';
+import { renderTopics } from './ui/topics.js';
 
 const VALID_ROUTES = new Set(ROUTES.map((route) => route.id));
 const FIELD_SELECTOR = 'input, select, textarea';
@@ -116,7 +121,7 @@ function showToast(message, type = 'info') {
 }
 
 export class UIController {
-  constructor({ storage, studyManager, goalManager, root, today = todayISO } = {}) {
+  constructor({ storage, studyManager, goalManager, topicManager = null, root, today = todayISO } = {}) {
     this.storage = storage;
     this.studyManager = studyManager;
     this.goalManager = goalManager;
@@ -124,6 +129,10 @@ export class UIController {
     this.today = today;
     this.filters = { subject: '', from: '', to: '', query: '' };
     this.editingId = null;
+    this.editingTopicId = null;
+    this.topicManager = topicManager || (storage
+      ? new TopicManager(storage, { onChange: () => this.render(), today: this.today })
+      : null);
   }
 
   navigate(route) {
@@ -172,7 +181,15 @@ export class UIController {
     const sessions = this.studyManager.getAll();
     const weeklyTargetMinutes = this.goalManager.getWeeklyTargetMinutes();
     const anchorDate = this.today();
+    const topics = this.topicManager ? this.topicManager.getAll() : [];
+    const topicStats = this.topicManager
+      ? this.topicManager.getStats(anchorDate)
+      : { totalTopics: 0, dueCount: 0, overdueCount: 0, neverReviewed: 0, dueMinutes: 0, reviewedToday: 0, totalReviews: 0 };
+    const calibration = this.topicManager ? this.topicManager.getCalibration() : { count: 0, predictedAverage: null, actualAverage: null, gap: null };
+    const weakestTopic = this.topicManager ? this.topicManager.getWeakestTopic(anchorDate) : null;
+    const examDate = this.goalManager.getExamDate ? this.goalManager.getExamDate() : null;
     const onAdd = () => this.navigate('add');
+    const onNavigate = (next) => this.navigate(next);
     let view;
 
     switch (route) {
@@ -181,6 +198,7 @@ export class UIController {
           h('header', { className: 'page-header' }, [h('p', { className: 'eyebrow', text: 'New study session' }), h('h1', { text: 'Add session' }), h('p', { className: 'muted', text: 'Required: real date, non-blank subject, positive minutes, confidence 1–5. Topic is optional.' })]),
           renderSessionForm({
             subjects: [...new Set(sessions.map((session) => session.subject))],
+            topicSuggestions: topics.map((topic) => topic.title),
             onSubmit: (payload) => this.handleAdd(payload),
             onCancel: () => this.navigate('dashboard'),
           }),
@@ -200,7 +218,43 @@ export class UIController {
         });
         break;
       case 'analytics':
-        view = renderAnalytics({ sessions, anchorDate });
+        view = renderAnalytics({ sessions, calibration, topicStats, anchorDate });
+        break;
+      case 'review':
+        view = renderReview({
+          queue: this.topicManager ? this.topicManager.getDueQueue(anchorDate) : [],
+          anchorDate,
+          examDate,
+          onRate: (topicId, rating, predictedConfidence) => this.handleReview(topicId, rating, predictedConfidence),
+          onNavigate,
+        });
+        break;
+      case 'topics':
+        view = renderTopics({
+          topics,
+          anchorDate,
+          editingId: this.editingTopicId,
+          dueCount: topicStats.dueCount,
+          onAdd: (payload) => this.handleTopicAdd(payload),
+          onUpdate: (id, patch) => this.handleTopicUpdate(id, patch),
+          onDelete: (id, topic) => this.handleTopicDelete(id, topic),
+          onEdit: (id) => { this.editingTopicId = id; this.render(); },
+          onCancelEdit: () => { this.editingTopicId = null; this.render(); },
+          onStartReview: () => this.navigate('review'),
+        });
+        break;
+      case 'plan':
+        view = renderPlan({
+          examDate,
+          today: anchorDate,
+          topics,
+          stats: topicStats,
+          onSaveExamDate: (date) => this.handleExamDate(date),
+          onNavigate,
+        });
+        break;
+      case 'more':
+        view = renderMore({ onNavigate, stats: topicStats, examDate });
         break;
       case 'goals':
         view = renderGoals({ sessions, weeklyTargetMinutes, anchorDate, onAdd, onSetTarget: (hours) => this.handleGoal(hours) });
@@ -225,7 +279,7 @@ export class UIController {
         break;
       case 'dashboard':
       default:
-        view = renderDashboard({ sessions, weeklyTargetMinutes, anchorDate, onAdd, onNavigate: (next) => this.navigate(next) });
+        view = renderDashboard({ sessions, topics, weakestTopic, weeklyTargetMinutes, anchorDate, onAdd, onNavigate });
         break;
     }
 
@@ -238,12 +292,70 @@ export class UIController {
     renderNavigation(document.getElementById('bottom-nav'), route, (next) => this.navigate(next), { mobileOnly: MOBILE_ROUTES });
   }
 
-  handleAdd(payload) {
-    const result = this.studyManager.add(payload);
-    if (result.ok) {
-      showToast('Study session saved. Dashboard, charts, progress, and alerts recalculated.', 'success');
-      this.navigate('history');
+  handleAdd(payload = {}) {
+    const { recallRating = '', ...sessionInput } = payload;
+    if (recallRating && !String(sessionInput.topic || '').trim()) {
+      return { ok: false, errors: { topic: ['Add a topic to use a recall check.'] }, error: 'Add a topic to use a recall check.' };
     }
+    const result = this.studyManager.add(sessionInput);
+    if (!result.ok) return result;
+
+    let review = null;
+    if (recallRating && this.topicManager) {
+      const topicResult = this.topicManager.findOrCreate(result.session.subject, result.session.topic);
+      if (topicResult.ok) {
+        review = this.topicManager.recordReview(topicResult.topic.id, recallRating, {
+          predictedConfidence: result.session.confidence,
+          date: result.session.date,
+        });
+      }
+    }
+    showToast(review?.ok
+      ? `Study session saved. Next review: ${review.topic.nextReviewAt}.`
+      : 'Study session saved. Dashboard, charts, progress, and alerts recalculated.', 'success');
+    this.navigate('history');
+    return result;
+  }
+
+  handleReview(topicId, rating, predictedConfidence = null) {
+    if (!this.topicManager) return { ok: false, errors: { topic: ['Topic deck unavailable.'] }, error: 'Topic deck unavailable.' };
+    const result = this.topicManager.recordReview(topicId, rating, { predictedConfidence, date: this.today() });
+    if (result.ok) showToast(`Review saved. Next review: ${result.topic.nextReviewAt}.`, 'success');
+    else showToast(result.error || 'Unable to save review.', 'error');
+    return result;
+  }
+
+  handleTopicAdd(payload) {
+    if (!this.topicManager) return { ok: false, errors: { topic: ['Topic deck unavailable.'] } };
+    const result = this.topicManager.add(payload);
+    if (result.ok) showToast('Topic added to your revision deck.', 'success');
+    return result;
+  }
+
+  handleTopicUpdate(id, patch) {
+    if (!this.topicManager) return { ok: false, errors: { topic: ['Topic deck unavailable.'] } };
+    const result = this.topicManager.update(id, patch);
+    if (result.ok) {
+      this.editingTopicId = null;
+      this.render();
+      showToast('Topic updated.', 'success');
+    }
+    return result;
+  }
+
+  handleTopicDelete(id, topic = {}) {
+    if (!this.topicManager) return { ok: false, errors: { topic: ['Topic deck unavailable.'] } };
+    const confirmed = window.confirm(`Delete “${topic.title || 'this topic'}” and its review history?\n\nStudy sessions remain in History.`);
+    if (!confirmed) return { ok: false, cancelled: true };
+    const result = this.topicManager.remove(id);
+    if (result.ok) showToast('Topic deleted.', 'success');
+    else showToast(result.error || 'Unable to delete topic.', 'error');
+    return result;
+  }
+
+  handleExamDate(date) {
+    const result = this.goalManager.setExamDate(date);
+    if (result.ok) showToast(date ? `Exam date saved: ${date}.` : 'Exam date cleared.', 'success');
     return result;
   }
 
@@ -328,20 +440,21 @@ export class UIController {
 
   loadDemoData() {
     const current = this.storage.load();
-    const hasSessions = Array.isArray(current.sessions) && current.sessions.length > 0;
-    const confirmed = window.confirm(hasSessions
-      ? 'Replace all current study sessions with clearly fictional demo data? Export a backup first if you want to keep them. Weekly target and theme stay unchanged.'
-      : 'Load fictional demo study sessions? They are clearly labelled sample data, and you can clear them later.');
+    const hasData = ['sessions', 'topics', 'reviews'].some((key) => Array.isArray(current[key]) && current[key].length > 0);
+    const confirmed = window.confirm(hasData
+      ? 'Replace all current study sessions, topics, and reviews with clearly fictional demo data? Export a backup first if you want to keep them. Weekly target, exam date, and theme stay unchanged.'
+      : 'Load fictional demo study data? It is clearly labelled sample data, and you can clear it later.');
     if (!confirmed) return { ok: false, cancelled: true };
 
-    const sessions = createDemoSessions({ anchorDate: this.today() });
-    const result = this.storage.save({ ...current, sessions });
+    const demo = createDemoState({ anchorDate: this.today() });
+    const result = this.storage.save({ ...current, sessions: demo.sessions, topics: demo.topics, reviews: demo.reviews });
     if (result.ok) {
       this.filters = { subject: '', from: '', to: '', query: '' };
       this.editingId = null;
+      this.editingTopicId = null;
       this.navigate('dashboard');
-      showToast('Fictional demo sessions loaded. Add, edit, or clear them like any record.', 'success');
-      return { ok: true, sessions };
+      showToast('Fictional demo data loaded. Add, edit, or clear it like any record.', 'success');
+      return { ok: true, ...demo };
     }
     showToast(result.error || 'Unable to load demo data.', 'error');
     return { ok: false, errors: { storage: [result.error] } };
@@ -388,7 +501,8 @@ function bootstrap() {
   let app;
   const studyManager = new StudyManager(storage, { onChange: () => app?.render() });
   const goalManager = new GoalManager(storage, { onChange: () => app?.render() });
-  app = new UIController({ storage, studyManager, goalManager, root: document.getElementById('main') });
+  const topicManager = new TopicManager(storage, { onChange: () => app?.render() });
+  app = new UIController({ storage, studyManager, goalManager, topicManager, root: document.getElementById('main') });
   app.applyTheme();
   app.render();
 

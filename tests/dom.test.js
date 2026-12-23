@@ -51,17 +51,17 @@ test('DOM smoke + full F1–F6 interaction flow with safe rendering, persistence
 
   function savedState() {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : { schemaVersion: 1, sessions: [], goals: { weeklyTargetMinutes: 600 }, preferences: { theme: 'dark' } };
+    return raw ? JSON.parse(raw) : { schemaVersion: 2, sessions: [], topics: [], reviews: [], goals: { weeklyTargetMinutes: 600, examDate: null }, preferences: { theme: 'dark' } };
   }
 
   // Empty database: every route renders useful content without errors or invented records.
-  for (const route of ['dashboard', 'add', 'history', 'analytics', 'goals', 'insights', 'settings', 'about']) {
+  for (const route of ['dashboard', 'add', 'history', 'analytics', 'goals', 'insights', 'settings', 'about', 'review', 'topics', 'plan', 'more']) {
     await navigate(route);
     assert.ok(window.document.querySelector('#main').textContent.trim().length > 30, route);
     assert.ok(!window.document.querySelector('#main').textContent.includes('undefined'), route);
   }
   assert.equal(savedState().sessions.length, 0);
-  assert.ok(window.document.querySelector('#bottom-nav').children.length >= 6);
+  assert.equal(window.document.querySelector('#bottom-nav').children.length, 5);
   assert.ok(window.document.querySelector('#sidebar-nav').children.length >= 6);
 
   // F1 invalid required/positive/confidence/date inputs remain unsaved.
@@ -212,7 +212,7 @@ test('DOM smoke + full F1–F6 interaction flow with safe rendering, persistence
   const reopened = new JSDOM(html); // No shared storage, but verifies source didn't store calculated totals; storage reload tested in unit tests.
   reopened.window.close();
   assert.equal(JSON.parse(stored).sessions.length, 1);
-  assert.equal(JSON.parse(stored).schemaVersion, 1);
+  assert.equal(JSON.parse(stored).schemaVersion, 2);
 
   const applicationErrors = consoleErrors.filter((message) => !message.includes('localStorage is not available because --localstorage-file was not provided'));
   assert.deepEqual(applicationErrors, []);

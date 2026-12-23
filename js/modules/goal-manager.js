@@ -1,5 +1,5 @@
 import { DEFAULT_WEEKLY_TARGET_MINUTES } from '../config.js';
-import { todayISO } from '../core/date-utils.js';
+import { isValidISODate, todayISO } from '../core/date-utils.js';
 import { validateWeeklyTargetHours, validateWeeklyTargetMinutes } from '../core/validation.js';
 import { weeklyProgress } from './analytics.js';
 
@@ -41,6 +41,26 @@ export class GoalManager {
 
   setWeeklyGoalHours(hours) {
     return this.setWeeklyTargetHours(hours);
+  }
+
+  getExamDate() {
+    const value = this.storage.load().goals?.examDate;
+    return isValidISODate(value) ? value : null;
+  }
+
+  setExamDate(date) {
+    const value = typeof date === 'string' ? date.trim() : '';
+    if (value && !isValidISODate(value)) {
+      return { ok: false, errors: { examDate: ['Enter a real calendar date.'] }, error: 'Enter a real calendar date.' };
+    }
+    const current = this.storage.load();
+    const result = this.storage.save({
+      ...current,
+      goals: { ...(current.goals || {}), examDate: value || null },
+    });
+    if (!result.ok) return { ok: false, errors: { storage: [result.error] }, error: result.error };
+    this.onChange({ type: 'exam-date', examDate: value || null });
+    return { ok: true, errors: {}, examDate: value || null };
   }
 
   _saveTarget(weeklyTargetMinutes) {

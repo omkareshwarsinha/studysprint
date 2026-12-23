@@ -102,6 +102,19 @@ Compare actual completed minutes in the rolling last seven days with `weeklyTarg
 
 The number is `(weeklyTargetMinutes − actualMinutesInLastSevenDays) ÷ 60`, rendered accurately (including half hours); it is not hardcoded. Remaining and shortfall are zero when the target is reached or exceeded. A success state is shown when target is reached. Exclude future-dated and out-of-window sessions; avoid double counting.
 
+## Learning loop (schema v2)
+
+StudySprint is not only a time logger. Topics, reviews, and an exam date turn it into a simple plan → recall → rate → reschedule loop:
+
+- **Topics** — a topic deck grouped by subject. Each topic has a note/question, schedule state (interval, ease, stage, lapses), and last recall rating.
+- **Recall ratings** — after studying you can add an optional recall check (`Again / Hard / Good / Easy`) with the topic; it reuses or creates the topic and records the review.
+- **Review** — due topics appear on Today first. You predict confidence, reveal the note, then rate actual recall. Results drive the next date.
+- **Scheduling** — deterministic and explainable: Again → 1 day, Hard → +20%, Good → × ease, Easy → × ease × 1.3, capped at the exam date. No machine learning, no fake AI.
+- **Risk-based “at-risk topic”** — overdue days, lapses, last rating, and days since review are shown as reasons. This does not replace the mandatory weakest-subject-by-confidence view.
+- **Exam plan** — days remaining, due/overdue/never-reviewed counts, and a transparent daily recommendation: `ceil(due ÷ min(7 days, days until exam))`.
+
+Schema v2 keeps the old `studysprint.data.v1` storage key for compatibility and migrates v1 state and backups without losing sessions, goals, or preferences.
+
 ### Contextual suggestions
 
 Rule-based suggestions point to the weakest recorded subject, inactive subjects, remaining weekly minutes, suggested daily pacing, recorded subjects absent from this week, or adding a first session. Suggestions only use actual records. The app clearly discloses that it is **not a live AI model**.
@@ -240,20 +253,48 @@ studysprint/
 
 ```js
 {
-  schemaVersion: 1,
+  schemaVersion: 2,                       // v1 backups still import and migrate
   sessions: [
     {
       id: 'session_unique_id',
       date: '2026-12-09',
       subject: 'Science',
-      topic: 'Heredity',       // optional
-      minutes: 45,            // positive
-      confidence: 3,          // integer 1..5
+      topic: 'Heredity',
+      minutes: 45,                        // positive
+      confidence: 3,                      // integer 1..5
       createdAt: 0,
       updatedAt: 0
     }
   ],
-  goals: { weeklyTargetMinutes: 600 },
+  topics: [
+    {
+      id: 'topic_unique_id',
+      subject: 'Science',
+      title: 'Heredity',
+      note: 'Key idea or question to recall',
+      nextReviewAt: '2026-12-19',
+      intervalDays: 3,
+      ease: 2.3,
+      stage: 1,
+      lapses: 0,
+      lastReviewedAt: '2026-12-16',
+      lastRating: 'good',                 // again | hard | good | easy
+      reviewCount: 1,
+      createdAt: 0,
+      updatedAt: 0
+    }
+  ],
+  reviews: [
+    {
+      id: 'review_unique_id',
+      topicId: 'topic_unique_id',
+      date: '2026-12-16',
+      rating: 'good',
+      predictedConfidence: 4,             // optional, 1..5 or null
+      createdAt: 0
+    }
+  ],
+  goals: { weeklyTargetMinutes: 600, examDate: '2026-12-31' },
   preferences: { theme: 'dark' }
 }
 ```
@@ -299,7 +340,7 @@ No calculated totals, personal profile, credentials, API key, server token, or e
 
 - `manifest.json`: StudySprint name/short name, repository-subpath-safe `start_url`, `scope`, `id`, standalone display, theme/background `#090E18`, PNG + SVG icons, shortcuts, education/productivity category.
 - Original SVG source + generated 192/512 PNG, maskable 512 PNG, 32px favicon, and apple-touch icon; no external assets.
-- `sw.js`: versioned `studysprint-shell-v4`, precache complete app shell, CSS, ES modules, manifest, icons; activate old-cache cleanup; `clients.claim`; `skipWaiting`.
+- `sw.js`: versioned `studysprint-shell-v5`, precache complete app shell, CSS, ES modules, manifest, icons; activate old-cache cleanup; `clients.claim`; `skipWaiting`.
 - GET same-origin **network-first** requests revalidate cached shell/assets online; cached responses are fallback when network fails; navigation falls back to `index.html`; no external requests are cached.
 - Registration `./sw.js`, scope `./`; all HTML/CSS/JS/manifest/icon paths and ES-module imports are relative for GitHub Pages repository subpath.
 - **Offline scope:** app shell/assets + records saved in browser. Offline reload after assets have cached; user records are not sent to a server. Service-worker registration failure never blocks local-storage app use.
@@ -339,7 +380,7 @@ GitHub authorization, GitHub Pages enablement, public-repository creation, push,
 
 ## Testing performed in this build environment
 
-Actual automated tests run locally with Node's built-in test runner + JSDOM (development-only). The current suite contains **89 tests**; re-run `npm test` for the exact result. Coverage includes:
+Actual automated tests run locally with Node's built-in test runner + JSDOM (development-only). The current suite contains **115 tests**; re-run `npm test` for the exact result. Coverage includes:
 
 1. valid add + normalization; optional topic; generated unique ids; createdAt/updatedAt.
 2. reject blank subject; blank required fields; impossible/malformed dates; negative; zero; invalid; non-finite; confidence outside 1–5; confidence non-integer; invalid persisted data.

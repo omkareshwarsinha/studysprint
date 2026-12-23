@@ -1,4 +1,4 @@
-import { COMMON_SUBJECTS, CONFIDENCE_LABELS } from '../config.js';
+import { COMMON_SUBJECTS, CONFIDENCE_LABELS, RATING_LABELS, REVIEW_RATINGS } from '../config.js';
 import { todayISO } from '../core/date-utils.js';
 import { h } from './components.js';
 
@@ -44,6 +44,7 @@ export function renderSessionForm({
   title = 'Add session',
   description = 'Record what you studied and how confident you feel.',
   submitLabel = 'Save session',
+  topicSuggestions = [],
   formId = `session-form-${++formCounter}`,
 } = {}) {
   const source = initial && typeof initial === 'object' ? initial : {};
@@ -88,7 +89,15 @@ export function renderSessionForm({
     if (Number(source.confidence) === value) option.selected = true;
     confidenceSelect.appendChild(option);
   }
-  const topicInput = h('input', { type: 'text', maxlength: '240', autocomplete: 'off', placeholder: 'Optional topic', value: source.topic || '' });
+  const topicInput = h('input', { type: 'text', maxlength: '240', autocomplete: 'off', placeholder: 'Optional topic', value: source.topic || '', list: `${formId}-topic-suggestions` });
+  const topicDatalist = h('datalist', { id: `${formId}-topic-suggestions` }, uniqueSorted(topicSuggestions).map((value) => h('option', { value })));
+
+  const recallSelect = h('select', {});
+  recallSelect.appendChild(h('option', { value: '', text: 'No recall check' }));
+  const recallHints = { again: 'forgot most', hard: 'partial recall', good: 'mostly recalled', easy: 'recalled easily' };
+  for (const rating of REVIEW_RATINGS) {
+    recallSelect.appendChild(h('option', { value: rating, text: `${RATING_LABELS[rating]} · ${recallHints[rating]}` }));
+  }
 
   const syncCustomSubject = () => {
     const showCustom = subjectSelect.value === '__custom';
@@ -107,8 +116,10 @@ export function renderSessionForm({
       customSubjectField,
       fieldShell(formId, 'minutes', 'Minutes studied', minutesInput, 'Positive number of minutes.'),
       fieldShell(formId, 'confidence', 'Confidence rating', confidenceSelect, '1 = very shaky · 5 = very confident.'),
-      fieldShell(formId, 'topic', 'Topic (optional)', topicInput),
+      fieldShell(formId, 'topic', 'Topic (optional)', topicInput, 'Used to match or create a topic in your revision deck.'),
+      source.id ? null : fieldShell(formId, 'recallRating', 'Recall check (optional)', recallSelect, 'Requires a topic. Rates how well you recalled it and schedules the next review.'),
     ]),
+    topicDatalist,
     h('div', { className: 'form-summary', role: 'alert', hidden: true, 'aria-live': 'polite' }),
     h('div', { className: 'form-actions' }, [
       h('button', { className: 'btn btn-primary', type: 'submit', text: submitLabel }),
@@ -168,6 +179,7 @@ export function renderSessionForm({
       topic: topicInput.value,
       minutes: minutesInput.value === '' ? '' : Number(minutesInput.value),
       confidence: confidenceSelect.value === '' ? '' : Number(confidenceSelect.value),
+      recallRating: source.id ? '' : recallSelect.value,
     };
 
     const submitButton = form.querySelector('[type="submit"]');
