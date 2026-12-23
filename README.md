@@ -11,7 +11,7 @@ StudySprint is a local-first, offline-capable, mobile-first Progressive Web App 
 - **Live app:** [https://omkareshwarsinha.github.io/studysprint/](https://omkareshwarsinha.github.io/studysprint/)
 - **Repository name:** `studysprint`; default branch `main`; GitHub Pages source **GitHub Actions**.
 
-Verified deployment (commit `dd39525`): GitHub Actions **88 automated tests passed**; a fresh clone with `npm ci` also passed; Pages deployment succeeded; public repository visibility checked; **live HTTPS page + every precached app-shell asset retrieved**; all required HTML, CSS, ES modules, manifest, service worker, and icons returned **HTTP 200 with non-empty content**; published `sw.js` and `demo-data.js` bytes matched local; no login. Page/asset checks used plain unauthenticated HTTPS `curl`; a separate `gh repo view` checked public repository metadata.
+Verified deployment (commit `b2939ac`): GitHub Actions **115 automated tests passed**; Pages deployment succeeded; **live HTTPS page + every precached app-shell asset retrieved**; all required HTML, CSS, ES modules, manifest, service worker, and icons returned **HTTP 200 with non-empty content**; published `sw.js` and the exact user-supplied `icon-512.png` bytes matched local; no login. Page/asset checks used plain unauthenticated HTTPS `curl`; a separate `gh repo view` checked public repository metadata.
 
 Actual Chromium rendering, physical Android/desktop testing, real screenshots, offline reload, PWA install, screen-reader testing, and video sharing remain separately listed as not performed, not implied.
 
